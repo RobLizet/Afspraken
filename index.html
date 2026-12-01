@@ -285,11 +285,14 @@
         <div class="form-group"><label class="form-label" for="dateInput">Datum</label><input class="form-input" id="dateInput" type="date" autocomplete="off"></div>
         <div class="form-group" id="timeField"><label class="form-label" for="timeInput">Tijd</label><input class="form-input" id="timeInput" type="time" autocomplete="off"></div>
         <div class="form-group" id="reminderField">
-          <label class="form-label" for="reminderSelect">Herinnering (Google Agenda)</label>
+          <label class="form-label" for="reminderSelect">🔔 Pushmelding</label>
           <select class="form-select" id="reminderSelect">
-            <option value="">Geen herinnering</option>
+            <option value="">Geen melding</option>
+            <option value="0">Op het moment zelf</option>
             <option value="15">15 min van tevoren</option>
-            <option value="60">1 uur van tevoren</option>
+            <option value="30">30 min van tevoren</option>
+            <option value="60" selected>1 uur van tevoren</option>
+            <option value="120">2 uur van tevoren</option>
             <option value="1440">1 dag van tevoren</option>
           </select>
         </div>
@@ -347,8 +350,12 @@
       <div class="section-title">Meldingen</div>
       <div class="card">
         <div class="set-row">
-          <div><div class="set-label">📅 Google Agenda</div><div class="set-sub">Herinneringen via Google Agenda — automatisch</div></div>
-          <div style="font-size:12px;color:var(--green);font-weight:600">✅ Actief</div>
+          <div><div class="set-label">🔔 Pushmeldingen</div><div class="set-sub" id="pushStatus">Uit op dit toestel</div></div>
+          <button class="btn btn-primary btn-sm" id="pushToggleBtn">Aanzetten</button>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">Testmelding</div><div class="set-sub">Stuurt nu een melding naar deze telefoon</div></div>
+          <button class="btn btn-secondary btn-sm" id="pushTestBtn" disabled>Test</button>
         </div>
       </div>
 
@@ -438,7 +445,7 @@
 
 <script type="module">
   // ── CONSTANTS ─────────────────────────────────────────────────
-  const APP_VERSION = "4.23";
+  const APP_VERSION = "4.24";
   // Auto-update: forceer herladen als er een nieuwe versie is
   (function(){
     const stored = localStorage.getItem("app_version");
@@ -452,6 +459,9 @@
   const AI_KEY      = localStorage.getItem('ai_key') || '';
   const SHARED      = "agenda/shared";
   const BACKUPS     = "agenda/backups";
+  const PUSH_TOKENS = "agenda/push/tokens";
+  const PUSH_WORKER = "https://onze-agenda-push.zweetzakken.workers.dev";
+  const EMAIL_WHO   = {"zweetzakken@gmail.com":"rob","lizetdewerdt@live.nl":"lizet"};
   const KEEP_CLOUD  = 30, KEEP_LOCAL = 7;
   const FB_RULES    = `{
   "rules": {
@@ -506,6 +516,8 @@
       uM.onAuthStateChanged(auth,async user=>{
         S.user=user||null; renderAuth();
         if(S.syncMode==="firebase"&&user) await refreshAll();
+        if(user&&localStorage.getItem("rb_pushOn")==="1") enablePush(true);
+        renderPush();
       });
       S.fbReady=true;
     }catch(e){ S.fbReady=false; renderAuth(); }
@@ -840,7 +852,7 @@
   }
   function clearForm(){
     ["titleInput","dateInput","timeInput","descInput"].forEach(id=>document.getElementById(id).value="");
-    document.getElementById("reminderSelect").value="";
+    document.getElementById("reminderSelect").value="60";
     S.editId=null; S.editType=null;
     setType("appointment"); setWho("rob");
     document.getElementById("formTitle").textContent="Toevoegen";
@@ -857,28 +869,13 @@
     if(S.type==="appointment"&&!date){ toast("Datum is verplicht voor afspraken"); return; }
     const data=await getAll();
     const id=S.editId||nowId();
-    if(S.type==="appointment") data.appointments[id]={id:Number(id),date,time:time||"",desc:title,title,who:S.who,location:desc,createdAt:new Date().toISOString()};
+    const rem=reminder===""?null:Number(reminder);
+    if(S.type==="appointment") data.appointments[id]={id:Number(id),date,time:time||"",desc:title,title,who:S.who,location:desc,reminder:rem,createdAt:new Date().toISOString()};
     else if(S.type==="birthday") data.birthdays[id]={id:Number(id),date,name:title,title,who:S.who,note:desc,createdAt:new Date().toISOString()};
-    else data.memories[id]={id:Number(id),date,time:time||"",title,desc,who:S.who,createdAt:new Date().toISOString()};
+    else data.memories[id]={id:Number(id),date,time:time||"",title,desc,who:S.who,reminder:date?rem:null,createdAt:new Date().toISOString()};
     await setAll(data);
     toast(S.editId?"Bijgewerkt ✓":"Opgeslagen ✓");
-    if(reminder&&date&&time&&!S.editId){
-      setTimeout(()=>{
-        if(confirm(`📅 "${title}" toevoegen aan Google Agenda?`)){
-          const [y,m,d2]=date.split("-");
-          const t=time.replace(":","");
-          const endDt=new Date(`${date}T${time}:00`);
-          endDt.setMinutes(endDt.getMinutes()+60);
-          const endTime=`${String(endDt.getHours()).padStart(2,"0")}${String(endDt.getMinutes()).padStart(2,"0")}`;
-          const url=`https://calendar.google.com/calendar/render?action=TEMPLATE`
-            +`&text=${encodeURIComponent("📅 "+title)}`
-            +`&dates=${y}${m}${d2}T${t}00/${y}${m}${d2}T${endTime}00`
-            +`&details=${encodeURIComponent(desc||"Via Onze Agenda")}`
-            +`&sf=true`;
-          window.open(url,"_blank");
-        }
-      },300);
-    }
+    if(rem!==null&&S.type!=="birthday"&&localStorage.getItem("rb_pushOn")!=="1") setTimeout(()=>toast("Tip: zet pushmeldingen aan bij Instellingen"),2600);
     clearForm(); await refreshAll(); setScreen("calendar");
   }
 
@@ -898,6 +895,7 @@
     document.getElementById("titleInput").value=type==="appointment"?(it.desc||it.title||""):type==="birthday"?(it.name||it.title||""):(it.title||it.desc||"");
     document.getElementById("dateInput").value=it.date||"";
     document.getElementById("timeInput").value=it.time||"";
+    document.getElementById("reminderSelect").value=(it.reminder===undefined||it.reminder===null)?"":String(it.reminder);
     document.getElementById("descInput").value=type==="birthday"?(it.note||""):(it.desc||it.location||"");
     setWho(it.who||"samen");
     document.getElementById("formTitle").textContent="Bewerken";
@@ -930,6 +928,89 @@
   async function doLogout(){
     if(!fb) return;
     try{ await fb.uM.signOut(fb.auth); toast("Uitgelogd"); await refreshAll(); }catch(e){}
+  }
+
+  // ── PUSHMELDINGEN ──────────────────────────────────────────────
+  const pushTokenKey = t => t.replace(/[.#$\[\]\/]/g,"_");
+  const pushSupported = () => "serviceWorker" in navigator && "Notification" in window && "PushManager" in window;
+  let swReg=null, pushBusy=false;
+
+  async function registerSW(){
+    if(!("serviceWorker" in navigator)) return null;
+    try{ swReg=await navigator.serviceWorker.register("/Afspraken/sw.js",{scope:"/Afspraken/"}); }catch(e){ swReg=null; }
+    return swReg;
+  }
+
+  async function getMessagingMod(){
+    if(fb.msg) return fb.msg;
+    const mM=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
+    if(!(await mM.isSupported())) throw new Error("niet ondersteund in deze browser");
+    fb.msg={mM,messaging:mM.getMessaging(fb.app)};
+    return fb.msg;
+  }
+
+  async function enablePush(silent){
+    if(pushBusy) return; pushBusy=true;
+    try{
+      if(!pushSupported()) throw new Error("niet ondersteund op dit toestel");
+      if(!cloudOn()) throw new Error("log eerst in");
+      if(Notification.permission!=="granted"){
+        if(silent) return;
+        const p=await Notification.requestPermission();
+        if(p!=="granted") throw new Error("geen toestemming gegeven");
+      }
+      if(!swReg) await registerSW();
+      const reg=await navigator.serviceWorker.ready;
+      const {mM,messaging}=await getMessagingMod();
+      const token=await mM.getToken(messaging,{serviceWorkerRegistration:reg});
+      if(!token) throw new Error("geen token ontvangen");
+      const old=localStorage.getItem("rb_pushToken");
+      if(old&&old!==token){ try{ await fb.dM.remove(fb.dM.ref(fb.db,`${PUSH_TOKENS}/${pushTokenKey(old)}`)); }catch(e){} }
+      const email=(S.user.email||"").toLowerCase();
+      await fb.dM.set(fb.dM.ref(fb.db,`${PUSH_TOKENS}/${pushTokenKey(token)}`),{
+        token, email, who:EMAIL_WHO[email]||"samen",
+        device:navigator.userAgent.slice(0,120), updatedAt:new Date().toISOString()
+      });
+      localStorage.setItem("rb_pushToken",token);
+      localStorage.setItem("rb_pushOn","1");
+      if(!silent) toast("Meldingen aan ✓");
+    }catch(e){
+      if(!silent) toast("Meldingen: "+(e.code||e.message));
+    }finally{ pushBusy=false; renderPush(); }
+  }
+
+  async function disablePush(){
+    if(pushBusy) return; pushBusy=true;
+    try{
+      const token=localStorage.getItem("rb_pushToken");
+      if(token&&cloudOn()){ try{ await fb.dM.remove(fb.dM.ref(fb.db,`${PUSH_TOKENS}/${pushTokenKey(token)}`)); }catch(e){} }
+      try{ const {mM,messaging}=await getMessagingMod(); await mM.deleteToken(messaging); }catch(e){}
+      localStorage.removeItem("rb_pushToken"); localStorage.removeItem("rb_pushOn");
+      toast("Meldingen uit");
+    }finally{ pushBusy=false; renderPush(); }
+  }
+
+  async function testPush(){
+    const token=localStorage.getItem("rb_pushToken");
+    if(!token){ toast("Zet eerst meldingen aan"); return; }
+    try{
+      const r=await fetch(PUSH_WORKER+"/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
+      const j=await r.json().catch(()=>({}));
+      toast(j.ok?"Testmelding verstuurd ✓":"Test mislukt: "+(j.error||r.status));
+    }catch(e){ toast("Push-server niet bereikbaar"); }
+  }
+
+  function renderPush(){
+    const st=document.getElementById("pushStatus"), btn=document.getElementById("pushToggleBtn"), tb=document.getElementById("pushTestBtn");
+    if(!st) return;
+    const on=localStorage.getItem("rb_pushOn")==="1"&&pushSupported()&&Notification.permission==="granted";
+    if(!pushSupported()){ st.textContent="Niet ondersteund op dit toestel"; btn.disabled=true; tb.disabled=true; return; }
+    if(Notification.permission==="denied"){ st.textContent="Geblokkeerd — sta meldingen toe in Chrome (site-instellingen)"; btn.disabled=true; tb.disabled=true; return; }
+    btn.disabled=pushBusy;
+    btn.textContent=on?"Uitzetten":"Aanzetten";
+    btn.className=on?"btn btn-secondary btn-sm":"btn btn-primary btn-sm";
+    tb.disabled=!on;
+    st.textContent=on?"Aan op dit toestel ✅":(S.user?"Uit op dit toestel":"Log eerst in");
   }
 
   // ── AI CHAT ────────────────────────────────────────────────────
@@ -1007,6 +1088,8 @@
     if(tab==="settings") renderBackups();
   }));
   document.getElementById("restoreBtn").addEventListener("click",restoreBackup);
+  document.getElementById("pushToggleBtn").addEventListener("click",()=>{ localStorage.getItem("rb_pushOn")==="1"&&Notification.permission==="granted"?disablePush():enablePush(false); });
+  document.getElementById("pushTestBtn").addEventListener("click",testPush);
 
   document.getElementById("prevMonth").addEventListener("click",async()=>{ S.viewM--; if(S.viewM<0){S.viewM=11;S.viewY--;} await renderCal(); });
   document.getElementById("nextMonth").addEventListener("click",async()=>{ S.viewM++; if(S.viewM>11){S.viewM=0;S.viewY++;} await renderCal(); });
@@ -1069,9 +1152,9 @@
 
   // ── INIT ───────────────────────────────────────────────────────
   (async()=>{
-    if("serviceWorker" in navigator){
-      // App SW: netwerk-eerst + automatisch herladen bij update
-    }
+    // Service worker: nodig voor pushmeldingen (geen automatisch herladen)
+    registerSW();
+    renderPush();
     if(S.syncMode==="firebase") await initFirebase();
     await refreshAll();
   })();
