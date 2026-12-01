@@ -1,0 +1,11 @@
+name = "onze-agenda-push"
+main = "push-worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Elke 5 minuten controleren of er meldingen verstuurd moeten worden
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
