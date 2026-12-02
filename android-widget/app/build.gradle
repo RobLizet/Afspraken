@@ -1,0 +1,36 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "nl.roblizet.onzeagenda"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "nl.roblizet.onzeagenda"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            // Keystore staat NIET in de repo; pad + wachtwoorden via omgevingsvariabelen
+            storeFile file(System.getenv("OA_KEYSTORE") ?: "release.jks")
+            storePassword System.getenv("OA_STORE_PASS") ?: ""
+            keyAlias "onzeagenda"
+            keyPassword System.getenv("OA_KEY_PASS") ?: ""
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

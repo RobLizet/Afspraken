@@ -359,6 +359,18 @@
         </div>
       </div>
 
+      <div class="section-title">Homescreen-widget</div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">📲 1. Widget-app installeren</div><div class="set-sub">Eenmalig · Chrome vraagt toestemming voor installeren</div></div>
+          <a class="btn btn-secondary btn-sm" href="widget/onze-agenda-widget.apk" download style="text-decoration:none">Download</a>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">🔗 2. Koppelen</div><div class="set-sub" id="widgetStatus">Koppelt de widget aan jullie agenda</div></div>
+          <button class="btn btn-primary btn-sm" id="widgetLinkBtn">Koppelen</button>
+        </div>
+      </div>
+
       <div class="section-title">Data</div>
       <div class="card">
         <div class="set-row"><div><div class="set-label">Migreer oude data</div><div class="set-sub">Kopieer per-user naar gedeeld pad</div></div><button class="btn btn-secondary btn-sm" id="migrateBtn">Migreer</button></div>
@@ -445,7 +457,7 @@
 
 <script type="module">
   // ── CONSTANTS ─────────────────────────────────────────────────
-  const APP_VERSION = "4.24";
+  const APP_VERSION = "4.25";
   // Auto-update: forceer herladen als er een nieuwe versie is
   (function(){
     const stored = localStorage.getItem("app_version");
@@ -1013,6 +1025,32 @@
     st.textContent=on?"Aan op dit toestel ✅":(S.user?"Uit op dit toestel":"Log eerst in");
   }
 
+  // ── HOMESCREEN-WIDGET (Android-app) ───────────────────────────
+  const WIDGET_KEYS = "agenda/widget/keys";
+  const WIDGET_APK  = "https://roblizet.github.io/Afspraken/widget/onze-agenda-widget.apk";
+  function renderWidget(){
+    const st=document.getElementById("widgetStatus"); if(!st) return;
+    st.textContent=localStorage.getItem("rb_widgetKey")?"Gekoppeld op dit toestel ✅ (opnieuw kan altijd)":"Koppelt de widget aan jullie agenda";
+  }
+  async function linkWidget(){
+    if(!cloudOn()){ toast("Log eerst in"); return; }
+    const btn=document.getElementById("widgetLinkBtn"); btn.disabled=true;
+    try{
+      const rnd=crypto.getRandomValues(new Uint8Array(24));
+      const key=btoa(String.fromCharCode(...rnd)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      const email=S.user.email||"";
+      await fb.dM.set(fb.dM.ref(fb.db,`${WIDGET_KEYS}/${key}`),{who:EMAIL_WHO[email]||"samen",email,created:new Date().toISOString(),ua:navigator.userAgent.slice(0,120)});
+      const old=localStorage.getItem("rb_widgetKey");
+      if(old&&old!==key){ try{ await fb.dM.remove(fb.dM.ref(fb.db,`${WIDGET_KEYS}/${old}`)); }catch(e){} }
+      localStorage.setItem("rb_widgetKey",key);
+      try{ await navigator.clipboard.writeText(key); }catch(e){}
+      renderWidget();
+      toast("Widget-app openen…");
+      location.href=`intent://koppel?k=${key}#Intent;scheme=onzeagenda;package=nl.roblizet.onzeagenda;S.browser_fallback_url=${encodeURIComponent(WIDGET_APK)};end`;
+    }catch(e){ toast("Koppelen mislukt"); }
+    finally{ btn.disabled=false; }
+  }
+
   // ── AI CHAT ────────────────────────────────────────────────────
   function addMsg(text,role){
     const cont=document.getElementById("chatMessages");
@@ -1090,6 +1128,7 @@
   document.getElementById("restoreBtn").addEventListener("click",restoreBackup);
   document.getElementById("pushToggleBtn").addEventListener("click",()=>{ localStorage.getItem("rb_pushOn")==="1"&&Notification.permission==="granted"?disablePush():enablePush(false); });
   document.getElementById("pushTestBtn").addEventListener("click",testPush);
+  document.getElementById("widgetLinkBtn").addEventListener("click",linkWidget);
 
   document.getElementById("prevMonth").addEventListener("click",async()=>{ S.viewM--; if(S.viewM<0){S.viewM=11;S.viewY--;} await renderCal(); });
   document.getElementById("nextMonth").addEventListener("click",async()=>{ S.viewM++; if(S.viewM>11){S.viewM=0;S.viewY++;} await renderCal(); });
@@ -1155,6 +1194,7 @@
     // Service worker: nodig voor pushmeldingen (geen automatisch herladen)
     registerSW();
     renderPush();
+    renderWidget();
     if(S.syncMode==="firebase") await initFirebase();
     await refreshAll();
   })();

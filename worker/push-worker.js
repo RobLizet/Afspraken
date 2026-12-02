@@ -102,6 +102,44 @@ export function dueReminders(shared, sent, now) {
   return out;
 }
 
+// ── Homescreen-widget: komende items (Amsterdamse tijd) ─────────
+export function widgetItems(shared, now, days = 30, max = 40) {
+  const p = tzParts(now);
+  const today = `${p.y}-${pad(p.m)}-${pad(p.d)}`;
+  const dates = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(Date.UTC(p.y, p.m - 1, p.d + i));
+    dates.push(`${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`);
+  }
+  const inRange = new Set(dates);
+  const last = dates[dates.length - 1];
+  const items = [];
+  const str = v => (typeof v === "string" ? v : v == null ? "" : String(v)).trim();
+
+  for (const [cat, type] of [["appointments", "appointment"], ["memories", "memory"]]) {
+    for (const it of Object.values((shared && shared[cat]) || {})) {
+      if (!it || !validDate(it.date) || !inRange.has(it.date)) continue;
+      const title = str(it.title) || str(it.desc) || (type === "memory" ? "Herinnering" : "Afspraak");
+      const sub = type === "appointment" ? str(it.location) : (str(it.title) && str(it.desc) !== str(it.title) ? str(it.desc) : "");
+      items.push({ type, date: it.date, time: validTime(it.time) ? it.time : "", title, sub, who: str(it.who).toLowerCase() || "samen" });
+    }
+  }
+  for (const b of Object.values((shared && shared.birthdays) || {})) {
+    if (!b || !validDate(b.date)) continue;
+    const md = b.date.slice(5);
+    for (const y of [p.y, p.y + 1]) {
+      const ds = `${y}-${md}`;
+      if (!inRange.has(ds)) continue;
+      const by = Number(b.date.slice(0, 4));
+      const age = by > 1900 && by < y ? y - by : null;
+      items.push({ type: "birthday", date: ds, time: "", title: str(b.name) || str(b.title) || "Verjaardag",
+        sub: age ? `wordt ${age}` : "", who: "samen" });
+    }
+  }
+  items.sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || "") || a.title.localeCompare(b.title));
+  return { today, until: last, now: `${pad(p.h)}:${pad(p.mi)}`, items: items.slice(0, max) };
+}
+
 function recipients(tokens, who) {
   const list = Object.entries(tokens || {}).filter(([, t]) => t && t.token);
   if (!who || who === "samen") return list;
@@ -234,6 +272,18 @@ export default {
         if (!Object.values(tokens).some(t => t && t.token === token)) return json({ ok: false, error: "toestel niet geregistreerd" }, 403);
         const res = await sendFcm(token, { title: "🔔 Testmelding", body: "Pushmeldingen werken op dit toestel!", tag: "test" }, at, fetch);
         return json(res, res.ok ? 200 : 502);
+      }
+      if (url.pathname === "/widget" && req.method === "GET") {
+        const k = url.searchParams.get("k") || "";
+        if (!/^[A-Za-z0-9_-]{20,64}$/.test(k)) return json({ ok: false, error: "ongeldige code" }, 403);
+        const at = await getAccessToken(env);
+        const key = await dbGet(`agenda/widget/keys/${k}`, at, fetch);
+        if (!key) return json({ ok: false, error: "widget niet gekoppeld" }, 403);
+        const shared = (await dbGet("agenda/shared", at, fetch)) || {};
+        const out = widgetItems(shared, Date.now());
+        return new Response(JSON.stringify({ ok: true, ...out }), {
+          headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+        });
       }
       if (url.pathname === "/") {
         return json({ ok: true, service: "onze-agenda-push", configured: !!env.FIREBASE_SA });

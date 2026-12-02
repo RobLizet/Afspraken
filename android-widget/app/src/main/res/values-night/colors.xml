@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_bg">#1C1930</color>
+    <color name="w_text">#F3F4F6</color>
+    <color name="w_sub">#A1A1B5</color>
+    <color name="w_day">#C4B5FD</color>
+    <color name="w_row">#26223D</color>
+    <color name="h_start">#7C3AED</color>
+    <color name="h_end">#4C1D95</color>
+    <color name="app_bg">#14121F</color>
+</resources>

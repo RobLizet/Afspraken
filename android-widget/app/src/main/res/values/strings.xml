@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Onze Agenda</string>
+    <string name="widget_name">Onze Agenda</string>
+    <string name="widget_desc">Jullie komende afspraken, verjaardagen en herinneringen</string>
+    <string name="empty_none">Niets gepland de komende 30 dagen 🎉</string>
+    <string name="empty_unlinked">Nog niet gekoppeld.\nTik hier om te koppelen.</string>
+</resources>

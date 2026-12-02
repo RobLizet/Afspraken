@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="w_bg">#FFFFFF</color>
+    <color name="w_text">#111827</color>
+    <color name="w_sub">#6B7280</color>
+    <color name="w_day">#6D28D9</color>
+    <color name="w_row">#F7F5FF</color>
+    <color name="h_start">#8B5CF6</color>
+    <color name="h_end">#6D28D9</color>
+    <color name="app_bg">#F5F3FF</color>
+    <color name="primary">#6D28D9</color>
+    <color name="c_rob">#2563EB</color>
+    <color name="c_lizet">#DB2777</color>
+    <color name="c_samen">#7C3AED</color>
+    <color name="c_bday">#D97706</color>
+    <color name="c_memo">#059669</color>
+</resources>
