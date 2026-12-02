@@ -1,4 +1,4 @@
-const CACHE = "onze-agenda-v4.28";
+const CACHE = "onze-agenda-v4.29";
 
 self.addEventListener("install", e => {
   self.skipWaiting();
