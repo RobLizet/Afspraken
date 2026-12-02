@@ -1,4 +1,4 @@
-const CACHE = "onze-agenda-v4.25";
+const CACHE = "onze-agenda-v4.26";
 
 self.addEventListener("install", e => {
   self.skipWaiting();
@@ -23,6 +23,7 @@ self.addEventListener("fetch", e => {
   // Alleen GET-verzoeken van dezelfde site afhandelen; de rest (Firebase, API's) gaat direct naar het netwerk
   if(e.request.method !== "GET") return;
   if(new URL(e.request.url).origin !== self.location.origin) return;
+  if(new URL(e.request.url).pathname.endsWith(".apk")) return;   // app-download nooit uit cache
   // Altijd netwerk-eerst voor HTML (zodat updates direct zichtbaar zijn)
   if(e.request.mode === "navigate" || e.request.destination === "document"){
     e.respondWith(

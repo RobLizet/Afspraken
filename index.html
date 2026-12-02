@@ -363,7 +363,7 @@
       <div class="card">
         <div class="set-row">
           <div><div class="set-label">📲 1. Widget-app installeren</div><div class="set-sub">Eenmalig · Chrome vraagt toestemming voor installeren</div></div>
-          <a class="btn btn-secondary btn-sm" href="widget/onze-agenda-widget.apk" download style="text-decoration:none">Download</a>
+          <a class="btn btn-secondary btn-sm" href="widget/onze-agenda-widget.apk?v=2" download style="text-decoration:none">Download</a>
         </div>
         <div class="set-row">
           <div><div class="set-label">🔗 2. Koppelen</div><div class="set-sub" id="widgetStatus">Koppelt de widget aan jullie agenda</div></div>
@@ -457,7 +457,7 @@
 
 <script type="module">
   // ── CONSTANTS ─────────────────────────────────────────────────
-  const APP_VERSION = "4.25";
+  const APP_VERSION = "4.26";
   // Auto-update: forceer herladen als er een nieuwe versie is
   (function(){
     const stored = localStorage.getItem("app_version");
@@ -1027,7 +1027,7 @@
 
   // ── HOMESCREEN-WIDGET (Android-app) ───────────────────────────
   const WIDGET_KEYS = "agenda/widget/keys";
-  const WIDGET_APK  = "https://roblizet.github.io/Afspraken/widget/onze-agenda-widget.apk";
+  const WIDGET_APK  = "https://roblizet.github.io/Afspraken/widget/onze-agenda-widget.apk?v=2";
   function renderWidget(){
     const st=document.getElementById("widgetStatus"); if(!st) return;
     st.textContent=localStorage.getItem("rb_widgetKey")?"Gekoppeld op dit toestel ✅ (opnieuw kan altijd)":"Koppelt de widget aan jullie agenda";

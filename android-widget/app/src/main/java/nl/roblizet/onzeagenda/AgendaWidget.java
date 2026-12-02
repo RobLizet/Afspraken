@@ -48,7 +48,8 @@ public class AgendaWidget extends AppWidgetProvider {
     }
 
     static PendingIntent openPwa(Context ctx, int req, boolean mutable) {
-        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(Api.PWA_URL));
+        // Expliciete intent naar eigen tussenscherm (impliciet + MUTABLE crasht op Android 14)
+        Intent i = new Intent(ctx, OpenActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT
                 | (mutable && Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : PendingIntent.FLAG_IMMUTABLE);
