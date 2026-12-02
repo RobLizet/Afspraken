@@ -6,6 +6,7 @@
 //
 //  Elke 5 minuten: leest afspraken uit Firebase Realtime Database en
 //  stuurt via Firebase Cloud Messaging een pushmelding als het tijd is.
+//  Elke 6 uur: VVV-Venlo wedstrijden bijwerken in de agenda.
 // ════════════════════════════════════════════════════════════════
 
 const DB_URL = "https://agenda-roblizet-default-rtdb.europe-west1.firebasedatabase.app";
@@ -245,6 +246,94 @@ export async function runCheck(env, fetchFn = fetch, now = Date.now()) {
   return { due: due.length, delivered, removedTokens: Object.keys(tokenPatch).length };
 }
 
+
+// ── VVV-Venlo wedstrijden (FotMob ICS-feed) ─────────────────────
+//  Elke 6 uur: wedstrijden ophalen en als afspraken (source "vvv")
+//  in agenda/shared/appointments/vvv_<matchId> zetten.
+//  Wat jullie zelf verwijderen, komt niet terug (agenda/vvv/hidden, gezet door de app).
+const VVV_ICS = "https://pub.fotmob.com/prod/pub/api/v2/calendar/team/9839.ics";
+const VVV_EVERY_MS = 6 * 3600000;
+
+function icsUnescape(v) {
+  return v.replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1").trim();
+}
+export function parseVvvIcs(text, now = Date.now()) {
+  const unfolded = text.replace(/\r\n/g, "\n").replace(/\n[ \t]/g, "");
+  const out = [];
+  for (const block of unfolded.split("BEGIN:VEVENT").slice(1)) {
+    const ev = block.split("BEGIN:VALARM")[0];
+    const get = name => {
+      const m = ev.match(new RegExp(`^${name}(?:;[^:\\n]*)?:(.*)$`, "m"));
+      return m ? icsUnescape(m[1]) : "";
+    };
+    const uid = get("UID"), start = get("DTSTART"), summary = get("SUMMARY");
+    const id = (uid.match(/^(\d+)/) || [])[1];
+    const m = start.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
+    if (!id || !m || !summary) continue;
+    let date, time = "";
+    if (m[4] === undefined) date = `${m[1]}-${m[2]}-${m[3]}`;
+    else {
+      const epoch = m[7] ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])
+                         : localToEpoch(`${m[1]}-${m[2]}-${m[3]}`, `${m[4]}:${m[5]}`);
+      const p = tzParts(epoch);
+      date = `${p.y}-${pad(p.m)}-${pad(p.d)}`;
+      time = `${pad(p.h)}:${pad(p.mi)}`;
+    }
+    let title = summary.replace(/^[^\p{L}\p{N}]+/u, "").replace(/\s+/g, " ").trim();
+    const loc = get("LOCATION").split(",").map(x => x.trim()).filter(Boolean);
+    const venue = (loc[0] || "").replace(/\s*[–-]\s*$/, "");
+    const city = loc.length >= 3 ? loc[loc.length - 2] : "";
+    const location = [venue, city].filter(Boolean).join(", ");
+    const comp = (get("DESCRIPTION").split("\n")[1] || "").trim();
+    out.push({
+      key: `vvv_${id}`, matchId: id, date, time,
+      title: `⚽ ${title}`,
+      location: [location, comp].filter(Boolean).join(" · "),
+      matchUrl: get("URL") || `https://www.fotmob.com/match/${id}`
+    });
+  }
+  return out;
+}
+
+export async function syncVvv(env, fetchFn = fetch, now = Date.now(), force = false) {
+  const at = await getAccessToken(env, fetchFn);
+  const meta = (await dbGet("agenda/vvv", at, fetchFn)) || {};
+  if (!force && meta.lastSync && now - meta.lastSync < VVV_EVERY_MS) return { skipped: true };
+  const r = await fetchFn(VVV_ICS, { headers: { "User-Agent": "OnzeAgenda/1.0", Accept: "text/calendar" } });
+  if (!r.ok) throw new Error(`VVV feed: ${r.status}`);
+  const matches = parseVvvIcs(await r.text(), now);
+  if (!matches.length) throw new Error("VVV feed: geen wedstrijden gevonden");
+  const appts = (await dbGet("agenda/shared/appointments", at, fetchFn)) || {};
+  const hidden = meta.hidden || {};
+  const patch = {};
+  let added = 0, updated = 0;
+  for (const mt of matches) {
+    const cur = appts[mt.key];
+    if (!cur) {
+      if (hidden[mt.matchId]) continue;              // zelf verwijderd → niet terugzetten
+      patch[mt.key] = {
+        id: mt.key, date: mt.date, time: mt.time, desc: mt.title, title: mt.title,
+        who: "samen", location: mt.location, reminder: null, source: "vvv",
+        matchId: mt.matchId, matchUrl: mt.matchUrl, createdAt: new Date(now).toISOString()
+      };
+      added++;
+    } else {
+      const upd = {};
+      if (cur.date !== mt.date) upd.date = mt.date;
+      if ((cur.time || "") !== mt.time) upd.time = mt.time;
+      if (cur.title !== mt.title) { upd.title = mt.title; upd.desc = mt.title; }
+      if (cur.source !== "vvv") upd.source = "vvv";
+      if (Object.keys(upd).length) {
+        for (const [f, v] of Object.entries(upd)) patch[`${mt.key}/${f}`] = v;
+        updated++;
+      }
+    }
+  }
+  await dbPatch("agenda/shared/appointments", patch, at, fetchFn);
+  await dbPatch("agenda/vvv", { lastSync: now, lastCount: matches.length }, at, fetchFn);
+  return { matches: matches.length, added, updated };
+}
+
 // ── HTTP: /test (testmelding) en / (status) ─────────────────────
 const cors = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
@@ -258,6 +347,7 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runCheck(env).then(r => console.log("check", JSON.stringify(r))).catch(e => console.log("fout", e.message)));
+    ctx.waitUntil(syncVvv(env).then(r => { if (!r.skipped) console.log("vvv", JSON.stringify(r)); }).catch(e => console.log("vvv fout", e.message)));
   },
 
   async fetch(req, env) {
@@ -284,6 +374,11 @@ export default {
         return new Response(JSON.stringify({ ok: true, ...out }), {
           headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
         });
+      }
+      if (url.pathname === "/vvv" && req.method === "GET") {
+        const at = await getAccessToken(env);
+        const meta = (await dbGet("agenda/vvv", at, fetch)) || {};
+        return json({ ok: true, lastSync: meta.lastSync ? new Date(meta.lastSync).toISOString() : null, count: meta.lastCount || 0 });
       }
       if (url.pathname === "/") {
         return json({ ok: true, service: "onze-agenda-push", configured: !!env.FIREBASE_SA });
