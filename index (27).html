@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Onze Agenda"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="theme-color" content="#6D28D9"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"/>
+  <link rel="apple-touch-icon" href="icon-512.png"/>
+  <title>Onze Agenda</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary:#6D28D9; --primary-l:#EDE9FE; --primary-d:#5B21B6;
+      --pink:#DB2777; --pink-l:#FCE7F3;
+      --blue:#2563EB; --blue-l:#DBEAFE;
+      --purple:#7C3AED; --purple-l:#F5F3FF;
+      --green:#059669; --orange:#D97706; --red:#DC2626;
+      --bg:#F5F3FF; --card:#FFFFFF; --text:#111827; --text2:#374151;
+      --muted:#9CA3AF; --border:rgba(0,0,0,0.07);
+      --sh:0 2px 12px rgba(0,0,0,0.07),0 1px 3px rgba(0,0,0,0.04);
+      --sh-lg:0 8px 32px rgba(0,0,0,0.10),0 2px 8px rgba(0,0,0,0.05);
+      --r:16px; --r-sm:10px; --r-lg:24px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;overflow:hidden}
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+
+    /* TOPBAR */
+    .topbar{position:fixed;top:0;left:0;right:0;z-index:100;background:linear-gradient(135deg,#6D28D9,#DB2777);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .topbar-brand{display:flex;align-items:center;gap:10px}
+    .topbar-icon{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+    .topbar-title{color:#fff;font-size:17px;font-weight:800;line-height:1.1}
+    .topbar-sub{color:rgba(255,255,255,0.75);font-size:11px;font-weight:500}
+    .status-badge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:5px 10px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
+    .status-dot{width:7px;height:7px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 3px rgba(74,222,128,0.3);flex-shrink:0}
+    .status-dot.off{background:rgba(255,255,255,0.4);box-shadow:none}
+
+    /* MAIN */
+    .main{position:fixed;top:0;bottom:68px;left:0;right:0;overflow:hidden}
+    .screen{display:none;position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:calc(62px + env(safe-area-inset-top));padding-bottom:16px}
+    .screen.active{display:block}
+    .screen-inner{max-width:480px;margin:0 auto;padding:14px 14px}
+
+    /* TABS */
+    .tabbar-wrap{position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--border);padding:6px 10px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+    .tabbar{max-width:480px;margin:0 auto;display:flex;gap:2px}
+    .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:12px;transition:all 0.18s}
+    .tab.active{color:var(--primary);background:var(--primary-l)}
+    .tab svg{width:20px;height:20px;flex-shrink:0}
+    .tab-label{font-size:10px;font-weight:700}
+
+    /* CARDS */
+    .card{background:var(--card);border-radius:var(--r-lg);padding:16px;box-shadow:var(--sh);margin-bottom:12px}
+    .section-title{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:0.6px;margin:16px 0 8px}
+
+    /* TODAY HERO */
+    .hero{background:linear-gradient(135deg,#6D28D9,#DB2777);border-radius:var(--r-lg);padding:18px 20px;color:#fff;margin-bottom:14px;position:relative;overflow:hidden}
+    .hero::before{content:'';position:absolute;top:-30px;right:-30px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,0.08)}
+    .hero::after{content:'';position:absolute;bottom:-20px;left:-10px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,0.06)}
+    .hero-day{font-size:12px;font-weight:600;opacity:0.8;text-transform:capitalize}
+    .hero-date{font-size:38px;font-weight:900;line-height:1;margin:2px 0}
+    .hero-month{font-size:15px;font-weight:700;opacity:0.88}
+    .hero-badge{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.3);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
+
+    /* CALENDAR */
+    .cal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .cal-month{font-size:17px;font-weight:800}
+    .cal-nav{display:flex;gap:6px}
+    .icon-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--card);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);box-shadow:0 1px 4px rgba(0,0,0,0.06)}
+    .cal-dow{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px}
+    .cal-dow div{text-align:center;font-size:10px;font-weight:800;color:var(--muted);padding:3px 0}
+    .cal-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+    .day-cell{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:11px;cursor:pointer;position:relative;font-size:13px;font-weight:700;color:var(--text);background:transparent;border:none;gap:1px}
+    .day-cell.muted{opacity:.22;pointer-events:none}
+    .day-cell.today{background:var(--primary-l);color:var(--primary)}
+    .day-cell.selected{background:var(--primary);color:#fff}
+    .day-cell.selected .day-dots span{background:rgba(255,255,255,0.75)!important;box-shadow:none!important}
+    .day-num{font-size:13px;font-weight:800;line-height:1}
+    .day-dots{display:flex;gap:2px;height:5px;align-items:center}
+    .day-dots span{width:4px;height:4px;border-radius:50%}
+    .dv{background:#FFD200;box-shadow:inset 0 0 0 1px #111} .dr{background:var(--blue)} .dl{background:var(--pink)} .ds{background:var(--purple)} .db{background:var(--orange)} .dm{background:var(--green)}
+    .legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #F3F4F6}
+    .leg{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--text2)}
+    .leg span{width:7px;height:7px;border-radius:50%}
+    .sel-box{background:linear-gradient(135deg,#EDE9FE,#FCE7F3);border-radius:var(--r);padding:12px 14px;margin-top:12px;display:flex;align-items:center;gap:10px}
+    .sel-box-icon{font-size:22px}
+    .sel-box-title{font-size:14px;font-weight:700}
+    .sel-box-sub{font-size:11px;color:var(--muted);font-weight:500;margin-top:2px}
+
+    /* LIST */
+    .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+    .stat-card{background:var(--card);border-radius:var(--r);padding:12px;text-align:center;box-shadow:var(--sh)}
+    .stat-val{font-size:26px;font-weight:900;color:var(--primary)}
+    .stat-lbl{font-size:10px;font-weight:700;color:var(--muted);margin-top:2px}
+    .filter-row{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+    .filter-row::-webkit-scrollbar{display:none}
+    .filter-chip{padding:6px 12px;border-radius:999px;border:1.5px solid var(--border);background:var(--card);font-family:inherit;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;white-space:nowrap;transition:all 0.18s}
+    .filter-chip.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+    /* ITEM CARDS */
+    .item-card{display:flex;align-items:flex-start;gap:10px;background:var(--card);border-radius:var(--r);padding:12px;box-shadow:var(--sh);margin-bottom:8px}
+    .date-ico{width:42px;height:42px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1}
+    .date-ico.appt{background:var(--blue-l);color:var(--blue)} .date-ico.bday{background:#FEF3C7;color:var(--orange)} .date-ico.mem{background:#D1FAE5;color:var(--green)}
+    .date-ico.vvv{background:#FFD200;color:#111;border:2px solid #111} .cv{background:#111;color:#FFD200}
+    .item-card.vvv-card{border-left:4px solid #FFD200;background:linear-gradient(90deg,#FFFBE6,#fff 40%)}
+    .date-ico .mo{font-size:9px} .date-ico .dy{font-size:17px}
+    .item-body{flex:1;min-width:0}
+    .item-title{font-size:14px;font-weight:700;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .chips{display:flex;gap:5px;flex-wrap:wrap}
+    .chip{padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700}
+    .ca{background:var(--blue-l);color:var(--blue)} .cb{background:#FEF3C7;color:var(--orange)} .cm{background:#D1FAE5;color:var(--green)}
+    .cg{background:#F3F4F6;color:var(--muted)} .cr{background:var(--blue-l);color:var(--blue)} .cl{background:var(--pink-l);color:var(--pink)} .cs{background:var(--purple-l);color:var(--purple)}
+    .item-acts{display:flex;gap:5px;margin-top:7px}
+
+    /* FORMS */
+    .form-group{margin-bottom:14px}
+    .form-label{display:block;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+    .form-input,.form-select,.form-textarea{width:100%;padding:11px 13px;border-radius:var(--r);border:1.5px solid var(--border);background:var(--card);font-family:inherit;font-size:14px;font-weight:500;color:var(--text);outline:none;transition:border-color .2s;box-shadow:var(--sh)}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary)}
+    .form-textarea{min-height:72px;resize:vertical}
+    .segment{display:flex;background:#F3F4F6;border-radius:12px;padding:3px;gap:2px}
+    .seg-item{flex:1;padding:8px 4px;border-radius:9px;border:none;background:transparent;font-family:inherit;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;transition:all .18s}
+    .seg-item.active{background:var(--card);color:var(--primary);box-shadow:var(--sh)}
+    .who-row{display:flex;gap:6px}
+    .who-btn{flex:1;padding:9px 6px;border-radius:var(--r);border:2px solid var(--border);background:var(--card);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;text-align:center;transition:all .18s;color:var(--text2)}
+    .who-btn.wr{border-color:var(--blue);background:var(--blue-l);color:var(--blue)}
+    .who-btn.wl{border-color:var(--pink);background:var(--pink-l);color:var(--pink)}
+    .who-btn.ws{border-color:var(--purple);background:var(--purple-l);color:var(--purple)}
+
+    /* BUTTONS */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:9px 14px;border-radius:var(--r);border:none;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s}
+    .btn:active{transform:scale(0.97)}
+    .btn-primary{background:linear-gradient(135deg,var(--primary),var(--pink));color:#fff;box-shadow:0 4px 14px rgba(109,40,217,.3)}
+    .btn-secondary{background:#F3F4F6;color:var(--text2)}
+    .btn-ghost{background:transparent;color:var(--text2)}
+    .btn-danger{background:#FEE2E2;color:var(--red)}
+    .btn-sm{padding:5px 9px;font-size:11px;border-radius:8px}
+    .btn-full{width:100%}
+
+    /* AI CHAT */
+    #chatMessages{position:absolute;inset:0;overflow-y:auto;padding:16px 14px;padding-top:calc(62px + env(safe-area-inset-top) + 6px);padding-bottom:72px;display:flex;flex-direction:column;gap:10px;max-width:480px;margin:0 auto}
+    .chat-msg{max-width:84%;padding:11px 14px;border-radius:18px;font-size:13px;font-weight:500;line-height:1.55}
+    .chat-msg.bot{background:var(--card);color:var(--text);border-radius:18px 18px 18px 4px;box-shadow:var(--sh);align-self:flex-start}
+    .chat-msg.user{background:linear-gradient(135deg,var(--primary),var(--pink));color:#fff;border-radius:18px 18px 4px 18px;align-self:flex-end}
+    .typing-dots{display:flex;gap:4px;padding:2px 0}
+    .typing-dots span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.3s infinite}
+    .typing-dots span:nth-child(2){animation-delay:.2s}
+    .typing-dots span:nth-child(3){animation-delay:.4s}
+    @keyframes blink{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+    .chat-bar{position:fixed;bottom:68px;left:0;right:0;background:rgba(255,255,255,0.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--border);display:flex;gap:8px;align-items:flex-end;z-index:50;max-width:480px;margin:0 auto}
+    .chat-input{flex:1;padding:9px 13px;border-radius:20px;border:1.5px solid var(--border);background:#F9F8FF;font-family:inherit;font-size:13px;font-weight:500;outline:none;resize:none;max-height:90px;line-height:1.4}
+    .chat-input:focus{border-color:var(--primary)}
+    .send-btn{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--pink));border:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 3px 10px rgba(109,40,217,.35)}
+
+    /* MODAL */
+    .modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);display:none;align-items:flex-end;padding:0}
+    .modal-overlay.open{display:flex}
+    .modal-sheet{background:var(--card);border-radius:24px 24px 0 0;width:100%;max-width:480px;margin:0 auto;padding:18px 16px;padding-bottom:calc(20px + env(safe-area-inset-bottom));max-height:82vh;overflow-y:auto;animation:slideUp .28s ease}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal-handle{width:34px;height:4px;border-radius:2px;background:#E5E7EB;margin:0 auto 14px}
+    .modal-title{font-size:20px;font-weight:900;margin-bottom:2px}
+    .modal-sub{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:14px;text-transform:capitalize}
+
+    /* SETTINGS */
+    .set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #F3F4F6}
+    .set-row:last-child{border-bottom:none}
+    .set-label{font-size:14px;font-weight:700}
+    .set-sub{font-size:11px;color:var(--muted);margin-top:2px}
+    .code-block{background:#1F2937;color:#86EFAC;border-radius:var(--r);padding:12px;font-family:'Courier New',monospace;font-size:10px;line-height:1.6;overflow-x:auto;margin-top:8px;white-space:pre}
+
+    /* TOAST */
+    #toast{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(17,24,39,.9);color:#fff;border-radius:12px;padding:9px 16px;font-size:13px;font-weight:700;z-index:300;display:none;white-space:nowrap;backdrop-filter:blur(10px)}
+    #toast.show{display:block}
+    .empty{text-align:center;padding:28px 16px;color:var(--muted)}
+    .empty-icon{font-size:36px;margin-bottom:8px}
+    .empty-text{font-size:14px;font-weight:700}
+    .empty-sub{font-size:12px;margin-top:4px}
+    .divider{height:1px;background:#F3F4F6;margin:14px 0}
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-icon">💑</div>
+    <div>
+      <div class="topbar-title">Onze Agenda</div>
+      <div class="topbar-sub">Rob &amp; Lizet · v<span id="topbarVersion"></span></div>
+    </div>
+  </div>
+  <div class="status-badge">
+    <span class="status-dot off" id="statusDot"></span>
+    <span id="statusText">Offline</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ===== KALENDER ===== -->
+  <div class="screen active" id="screenCalendar">
+    <div class="screen-inner">
+      <div class="hero">
+        <div class="hero-day" id="heroDayName">maandag</div>
+        <div class="hero-date" id="heroDateNum">9</div>
+        <div class="hero-month" id="heroMonth">juni 2026</div>
+        <div class="hero-badge" id="heroBadge">📅 Geen afspraken vandaag</div>
+      </div>
+      <div class="card">
+        <div class="cal-hdr">
+          <div class="cal-month" id="calTitle">juni 2026</div>
+          <div class="cal-nav">
+            <button class="icon-btn" id="prevMonth"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <button class="icon-btn" id="goToday"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></button>
+            <button class="icon-btn" id="nextMonth"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+          </div>
+        </div>
+        <div class="cal-dow"><div>ma</div><div>di</div><div>wo</div><div>do</div><div>vr</div><div>za</div><div>zo</div></div>
+        <div class="cal-days" id="calDays"></div>
+        <div class="legend">
+          <div class="leg"><span class="dr"></span>Rob</div>
+          <div class="leg"><span class="dl"></span>Lizet</div>
+          <div class="leg"><span class="ds"></span>Samen</div>
+          <div class="leg"><span class="db"></span>Verjaardag</div>
+          <div class="leg"><span class="dm"></span>Herinnering</div>
+          <div class="leg"><span class="dv"></span>VVV</div>
+        </div>
+        <div class="sel-box" id="selBox" style="display:none">
+          <div class="sel-box-icon">📅</div>
+          <div>
+            <div class="sel-box-title" id="selBoxTitle">—</div>
+            <div class="sel-box-sub">Tik nogmaals voor details</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AGENDA ===== -->
+  <div class="screen" id="screenList">
+    <div class="screen-inner">
+      <div style="margin-bottom:12px"><div style="font-size:22px;font-weight:900">Agenda</div><div style="font-size:13px;color:var(--muted);font-weight:500;margin-top:2px">Alle afspraken &amp; events</div></div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" id="statToday">0</div><div class="stat-lbl">Vandaag</div></div>
+        <div class="stat-card"><div class="stat-val" id="statMonth">0</div><div class="stat-lbl">Deze maand</div></div>
+        <div class="stat-card"><div class="stat-val" id="statBdays">0</div><div class="stat-lbl">Verj.</div></div>
+      </div>
+      <div style="position:relative;margin-bottom:10px">
+        <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none">🔍</span>
+        <input type="search" id="searchInput" placeholder="Zoek afspraken, verjaardagen..." 
+          style="width:100%;padding:10px 12px 10px 36px;border:1.5px solid var(--border);border-radius:12px;font-size:14px;background:var(--card);outline:none;box-sizing:border-box;font-family:inherit">
+      </div>
+      <div id="searchResults" style="display:none"></div>
+      <div class="filter-row" id="filterRow">
+        <button class="filter-chip active" data-f="upcoming">Aankomend</button>
+        <button class="filter-chip" data-f="today">Vandaag</button>
+        <button class="filter-chip" data-f="month">Deze maand</button>
+        <button class="filter-chip" data-f="birthdays">Verjaardagen</button>
+        <button class="filter-chip" data-f="all">Alles</button>
+      </div>
+      <div id="listItems"></div>
+    </div>
+  </div>
+
+  <!-- ===== TOEVOEGEN ===== -->
+  <div class="screen" id="screenAdd" autocomplete="off">
+    <div class="screen-inner">
+      <div style="margin-bottom:12px"><div class="screen-title" id="formTitle" style="font-size:22px;font-weight:900">Toevoegen</div><div id="formSub" style="font-size:13px;color:var(--muted);font-weight:500;margin-top:2px">Nieuw item toevoegen</div></div>
+      <div class="card">
+        <div class="form-group">
+          <div class="form-label">Soort</div>
+          <div class="segment" id="typeSegment">
+            <button class="seg-item active" data-type="appointment">📅 Afspraak</button>
+            <button class="seg-item" data-type="birthday">🎂 Verjaardag</button>
+            <button class="seg-item" data-type="memory">📝 Herinnering</button>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label" for="titleInput">Titel *</label><input class="form-input" id="titleInput" type="text" autocomplete="off" placeholder="Bijv. Etentje bij Theo"></div>
+        <div class="form-group"><label class="form-label" for="dateInput">Datum</label><input class="form-input" id="dateInput" type="date" autocomplete="off"></div>
+        <div class="form-group" id="timeField"><label class="form-label" for="timeInput">Tijd</label><input class="form-input" id="timeInput" type="time" autocomplete="off"></div>
+        <div class="form-group" id="reminderField">
+          <label class="form-label" for="reminderSelect">🔔 Pushmelding</label>
+          <select class="form-select" id="reminderSelect">
+            <option value="">Geen melding</option>
+            <option value="0">Op het moment zelf</option>
+            <option value="15">15 min van tevoren</option>
+            <option value="30">30 min van tevoren</option>
+            <option value="60" selected>1 uur van tevoren</option>
+            <option value="120">2 uur van tevoren</option>
+            <option value="1440">1 dag van tevoren</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label" for="descInput">Beschrijving / locatie</label><textarea class="form-textarea" id="descInput" autocomplete="off" placeholder="Extra info..."></textarea></div>
+        <div class="form-group">
+          <div class="form-label">Wie</div>
+          <div class="who-row">
+            <button class="who-btn wr" id="whoRob" data-who="rob">👨 Rob</button>
+            <button class="who-btn" id="whoLizet" data-who="lizet">👩 Lizet</button>
+            <button class="who-btn" id="whoSamen" data-who="samen">💑 Samen</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-full" id="saveBtn">Opslaan</button>
+          <button class="btn btn-secondary" id="clearBtn" style="flex-shrink:0">Wis</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== AI ===== -->
+  <div class="screen" id="screenAI">
+    <div id="chatMessages"></div>
+    <div class="chat-bar" id="chatBar">
+      <textarea class="chat-input" id="chatInput" placeholder="Vraag iets over jullie agenda..." rows="1"></textarea>
+      <button class="send-btn" id="chatSendBtn"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ===== INSTELLINGEN ===== -->
+  <div class="screen" id="screenSettings">
+    <div class="screen-inner">
+      <div style="margin-bottom:12px"><div style="font-size:22px;font-weight:900">Instellingen</div><div style="font-size:13px;color:var(--muted);font-weight:500;margin-top:2px">Account, sync &amp; meldingen</div></div>
+
+      <div class="section-title">Account</div>
+      <div class="card">
+        <div id="authStatus" style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px">Niet ingelogd</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="loginBtn">Inloggen</button>
+          <button class="btn btn-secondary btn-sm" id="logoutBtn" disabled>Uitloggen</button>
+        </div>
+      </div>
+
+      <div class="section-title">Synchronisatie</div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">Sync modus</div><div class="set-sub">Firebase = gedeeld met Lizet</div></div>
+          <select class="form-select" id="syncSelect" style="width:auto;padding:5px 8px;font-size:12px">
+            <option value="firebase">Firebase</option>
+            <option value="local">Lokaal</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-title">Meldingen</div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">🔔 Pushmeldingen</div><div class="set-sub" id="pushStatus">Uit op dit toestel</div></div>
+          <button class="btn btn-primary btn-sm" id="pushToggleBtn">Aanzetten</button>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">Testmelding</div><div class="set-sub">Stuurt nu een melding naar deze telefoon</div></div>
+          <button class="btn btn-secondary btn-sm" id="pushTestBtn" disabled>Test</button>
+        </div>
+      </div>
+
+      <div class="section-title">Homescreen-widget</div>
+      <div class="card">
+        <div class="set-row">
+          <div><div class="set-label">📲 1. Widget-app installeren</div><div class="set-sub">Eenmalig · Chrome vraagt toestemming voor installeren</div></div>
+          <a class="btn btn-secondary btn-sm" href="widget/onze-agenda-widget.apk?v=2" download style="text-decoration:none">Download</a>
+        </div>
+        <div class="set-row">
+          <div><div class="set-label">🔗 2. Koppelen</div><div class="set-sub" id="widgetStatus">Koppelt de widget aan jullie agenda</div></div>
+          <button class="btn btn-primary btn-sm" id="widgetLinkBtn">Koppelen</button>
+        </div>
+      </div>
+
+      <div class="section-title">Data</div>
+      <div class="card">
+        <div class="set-row"><div><div class="set-label">Migreer oude data</div><div class="set-sub">Kopieer per-user naar gedeeld pad</div></div><button class="btn btn-secondary btn-sm" id="migrateBtn">Migreer</button></div>
+        <div class="set-row"><div><div class="set-label">🛟 Automatische backup</div><div class="set-sub" id="backupStatus">Elke dag, laatste 30 dagen bewaard</div></div></div>
+        <div class="set-row" style="gap:8px">
+          <select class="form-select" id="backupSelect" style="flex:1;min-width:0;padding:5px 8px;font-size:12px"><option value="">Geen backups</option></select>
+          <button class="btn btn-secondary btn-sm" id="restoreBtn" style="flex-shrink:0">Herstel</button>
+        </div>
+        <div class="set-row"><div><div class="set-label">Export</div><div class="set-sub">Download als JSON</div></div><button class="btn btn-secondary btn-sm" id="exportBtn">Export</button></div>
+        <div class="set-row"><div><div class="set-label">Import</div><div class="set-sub">Laad JSON backup</div></div><button class="btn btn-secondary btn-sm" id="importBtn">Import</button></div>
+      </div>
+
+      <div class="section-title">Firebase Beveiligingsregels</div>
+      <div class="card">
+        <div style="font-size:12px;color:var(--muted);font-weight:500;margin-bottom:8px">Plak dit in Firebase Console → Realtime Database → Rules:</div>
+        <div class="code-block" id="fbRulesBlock"></div>
+        <button class="btn btn-secondary btn-sm" id="copyRulesBtn" style="margin-top:10px">📋 Kopieer regels</button>
+      </div>
+
+      <div class="section-title">API Sleutels</div>
+      <div class="card">
+        <div class="set-row" style="flex-direction:column;align-items:flex-start;gap:8px;padding-bottom:12px;border-bottom:1px solid #F3F4F6;margin-bottom:12px">
+          <div><div class="set-label">Anthropic API Key</div><div class="set-sub">Voor de AI assistent — lokaal opgeslagen</div></div>
+          <div style="display:flex;gap:7px;width:100%">
+            <input type="password" id="aiKeyInput" class="form-input" placeholder="sk-ant-api03-..." style="flex:1;font-size:12px" value="">
+            <button class="btn btn-primary btn-sm" id="saveAiKeyBtn">Opslaan</button>
+          </div>
+          <div id="aiKeyStatus" style="font-size:11px;color:var(--muted)">Niet ingesteld</div>
+        </div>
+
+      </div>
+
+      <div class="section-title">Over</div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700">Onze Agenda <span id="appVersion"></span></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">Made by Rob Borghouts 2026 · Gebouwd met ❤️</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabbar-wrap">
+  <div class="tabbar">
+    <button class="tab active" data-tab="calendar">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span class="tab-label">Kalender</span>
+    </button>
+    <button class="tab" data-tab="list">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      <span class="tab-label">Agenda</span>
+    </button>
+    <button class="tab" data-tab="add">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span class="tab-label">Toevoegen</span>
+    </button>
+    <button class="tab" data-tab="ai">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a10 10 0 110 20 10 10 0 010-20zM8 12h8M12 8v8"/></svg>
+      <span class="tab-label">Assistent</span>
+    </button>
+    <button class="tab" data-tab="settings">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span class="tab-label">Instellingen</span>
+    </button>
+  </div>
+</div>
+
+<!-- DAY MODAL -->
+<div class="modal-overlay" id="dayModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">—</div>
+    <div class="modal-sub" id="modalSub">—</div>
+    <div id="modalItems"></div>
+    <div id="modalEmpty" style="display:none" class="empty"><div class="empty-icon">📭</div><div class="empty-text">Geen activiteiten</div><div class="empty-sub">Op deze dag staan geen events</div></div>
+    <div style="display:flex;gap:7px;margin-top:14px">
+      <button class="btn btn-primary btn-sm" id="modalAddBtn">+ Toevoegen</button>
+      <button class="btn btn-ghost btn-sm" id="modalCloseBtn">Sluiten</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+  // ── CONSTANTS ─────────────────────────────────────────────────
+  const APP_VERSION = "4.27";
+  // Auto-update: forceer herladen als er een nieuwe versie is
+  (function(){
+    const stored = localStorage.getItem("app_version");
+    if(stored && stored !== APP_VERSION){
+      localStorage.setItem("app_version", APP_VERSION);
+      window.location.reload(true);
+    } else {
+      localStorage.setItem("app_version", APP_VERSION);
+    }
+  })();
+  const AI_KEY      = localStorage.getItem('ai_key') || '';
+  const SHARED      = "agenda/shared";
+  const BACKUPS     = "agenda/backups";
+  const PUSH_TOKENS = "agenda/push/tokens";
+  const PUSH_WORKER = "https://onze-agenda-push.zweetzakken.workers.dev";
+  const EMAIL_WHO   = {"zweetzakken@gmail.com":"rob","lizetdewerdt@live.nl":"lizet"};
+  const KEEP_CLOUD  = 30, KEEP_LOCAL = 7;
+  const FB_RULES    = `{
+  "rules": {
+    "agenda": {
+      ".read": "auth != null && (auth.token.email == 'zweetzakken@gmail.com' || auth.token.email == 'lizetdewerdt@live.nl')",
+      ".write": "auth != null && (auth.token.email == 'zweetzakken@gmail.com' || auth.token.email == 'lizetdewerdt@live.nl')"
+    }
+  }
+}`;
+
+  // ── STATE ──────────────────────────────────────────────────────
+  const S = {
+    syncMode: localStorage.getItem("rb_syncMode")||"firebase",
+    selDate: null, viewY: null, viewM: null,
+    fbReady: false, user: null,
+    editId: null, editType: null,
+    who: "rob", type: "appointment",
+    filter: "upcoming", chat: []
+  };
+
+  // ── UTILS ──────────────────────────────────────────────────────
+  const pad = n => String(n).padStart(2,"0");
+  const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parseISO = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+  const MN = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+  const MS = ["jan","feb","mrt","apr","mei","jun","jul","aug","sep","okt","nov","dec"];
+  const DN = ["zondag","maandag","dinsdag","woensdag","donderdag","vrijdag","zaterdag"];
+  const esc = s => String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const nowId = () => String(Date.now());
+
+  function toast(msg){
+    const el=document.getElementById("toast");
+    el.textContent=msg; el.classList.add("show");
+    setTimeout(()=>el.classList.remove("show"),2500);
+  }
+
+  // ── FIREBASE ───────────────────────────────────────────────────
+  let fb=null;
+  async function initFirebase(){
+    try{
+      const cfg={apiKey:"AIzaSyDeGP5IIWaFoG4PuISUueeccexrZOIVwGY",authDomain:"agenda-roblizet.firebaseapp.com",databaseURL:"https://agenda-roblizet-default-rtdb.europe-west1.firebasedatabase.app",projectId:"agenda-roblizet",storageBucket:"agenda-roblizet.firebasestorage.app",messagingSenderId:"789902813974",appId:"1:789902813974:web:62231ad5f5f90b4a91fe37"};
+      const [aM,uM,dM]=await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js")
+      ]);
+      const app=aM.initializeApp(cfg);
+      const auth=uM.getAuth(app);
+      const db=dM.getDatabase(app);
+      await uM.setPersistence(auth,uM.browserLocalPersistence);
+      fb={app,auth,db,uM,dM};
+      uM.onAuthStateChanged(auth,async user=>{
+        S.user=user||null; renderAuth();
+        if(S.syncMode==="firebase"&&user) await refreshAll();
+        if(user&&localStorage.getItem("rb_pushOn")==="1") enablePush(true);
+        renderPush();
+      });
+      S.fbReady=true;
+    }catch(e){ S.fbReady=false; renderAuth(); }
+  }
+
+  // ── DATA ───────────────────────────────────────────────────────
+  const localGet = ()=>{ try{const r=localStorage.getItem("rb_v4"); return r?JSON.parse(r):{appointments:{},birthdays:{},memories:{}};}catch(e){return{appointments:{},birthdays:{},memories:{}};} };
+  const localSet = d=>localStorage.setItem("rb_v4",JSON.stringify(d));
+
+  async function getAll(){
+    if(S.syncMode==="firebase"&&S.fbReady&&S.user){
+      try{ const snap=await fb.dM.get(fb.dM.ref(fb.db,SHARED)); if(!snap.exists()) return{appointments:{},birthdays:{},memories:{}}; const v=snap.val()||{}; return{appointments:v.appointments||{},birthdays:v.birthdays||{},memories:v.memories||{}}; }
+      catch(e){ return localGet(); }
+    }
+    return localGet();
+  }
+
+  async function setAll(data){
+    localSet(data);
+    if(S.syncMode==="firebase"&&S.fbReady&&S.user){
+      try{await fb.dM.set(fb.dM.ref(fb.db,SHARED),data);}catch(e){}
+    }
+  }
+
+  // ── BACKUP ─────────────────────────────────────────────────────
+  const countItems = d => Object.keys(d.appointments||{}).length+Object.keys(d.birthdays||{}).length+Object.keys(d.memories||{}).length;
+  const pad2 = n => String(n).padStart(2,"0");
+  const todayKey = () => { const n=new Date(); return `${n.getFullYear()}-${pad2(n.getMonth()+1)}-${pad2(n.getDate())}`; };
+  const stampKey = label => { const n=new Date(); return `${todayKey()}_${pad2(n.getHours())}${pad2(n.getMinutes())}${pad2(n.getSeconds())}_${label}`; };
+  const cloudOn = () => S.syncMode==="firebase"&&S.fbReady&&S.user;
+  const localBackups = () => { try{ return JSON.parse(localStorage.getItem("rb_backups")||"{}"); }catch(e){ return {}; } };
+
+  function saveLocalBackup(key,snap){
+    const b=localBackups(); b[key]=snap;
+    const keys=Object.keys(b).sort(); while(keys.length>KEEP_LOCAL) delete b[keys.shift()];
+    try{ localStorage.setItem("rb_backups",JSON.stringify(b)); }catch(e){}
+  }
+
+  async function writeBackup(key,data){
+    if(!countItems(data)) return false;               // nooit een lege agenda als backup opslaan
+    const snap={savedAt:new Date().toISOString(),by:S.user?.email||"lokaal",count:countItems(data),data};
+    saveLocalBackup(key,snap);
+    if(cloudOn()){
+      try{
+        await fb.dM.set(fb.dM.ref(fb.db,`${BACKUPS}/${key}`),snap);
+        const all=(await fb.dM.get(fb.dM.ref(fb.db,BACKUPS))).val()||{};
+        const keys=Object.keys(all).sort();
+        for(const k of keys.slice(0,Math.max(0,keys.length-KEEP_CLOUD))) await fb.dM.remove(fb.dM.ref(fb.db,`${BACKUPS}/${k}`));
+      }catch(e){}
+    }
+    return true;
+  }
+
+  let backupDone=false;
+  async function autoBackup(){
+    if(backupDone) return;
+    if(S.syncMode==="firebase"&&!cloudOn()) return;   // wacht tot ingelogd
+    backupDone=true;
+    const key=todayKey();
+    try{
+      if(cloudOn()){
+        const ex=await fb.dM.get(fb.dM.ref(fb.db,`${BACKUPS}/${key}`));
+        if(ex.exists()){ if(!localBackups()[key]) saveLocalBackup(key,ex.val()); return renderBackups(); }
+      } else if(localBackups()[key]) return renderBackups();
+      await writeBackup(key,await getAll());
+    }catch(e){}
+    renderBackups();
+  }
+
+  async function listBackups(){
+    const out={...localBackups()};
+    if(cloudOn()){ try{ Object.assign(out,(await fb.dM.get(fb.dM.ref(fb.db,BACKUPS))).val()||{}); }catch(e){} }
+    return out;
+  }
+
+  function backupLabel(k,b){
+    const [d,t,lbl]=k.split("_"); const [y,m,dd]=d.split("-");
+    const time=t?` ${t.slice(0,2)}:${t.slice(2,4)}`:"";
+    const why=lbl==="voor-import"?" · vóór import":lbl==="voor-herstel"?" · vóór herstel":"";
+    return `${dd}-${m}-${y}${time}${why} · ${b.count??countItems(b.data||{})} items`;
+  }
+
+  async function renderBackups(){
+    const sel=document.getElementById("backupSelect"); if(!sel) return;
+    const all=await listBackups(); const keys=Object.keys(all).sort().reverse();
+    sel.innerHTML=keys.length?keys.map(k=>`<option value="${k}">${backupLabel(k,all[k])}</option>`).join(""):'<option value="">Geen backups</option>';
+    document.getElementById("backupStatus").textContent=keys.length?`Laatste: ${backupLabel(keys[0],all[keys[0]])}`:"Elke dag, laatste 30 dagen bewaard";
+  }
+
+  async function restoreBackup(){
+    const key=document.getElementById("backupSelect").value; if(!key){ toast("Geen backup gekozen"); return; }
+    const b=(await listBackups())[key]; if(!b||!b.data){ toast("Backup niet gevonden"); return; }
+    if(!confirm(`Agenda terugzetten naar ${backupLabel(key,b)}?\n\nDe huidige stand wordt eerst zelf als backup bewaard.`)) return;
+    await writeBackup(stampKey("voor-herstel"),await getAll());
+    const d=b.data; await setAll({appointments:d.appointments||{},birthdays:d.birthdays||{},memories:d.memories||{}});
+    toast("Backup teruggezet ✓"); await refreshAll(); renderBackups();
+  }
+
+  // ── ZOEKEN ─────────────────────────────────────────────────────
+  async function doSearch(q){
+    const results = document.getElementById("searchResults");
+    const listItems = document.getElementById("listItems");
+    const filterRow = document.getElementById("filterRow");
+    if(!q.trim()){
+      results.style.display="none";
+      listItems.style.display="";
+      filterRow.style.display="";
+      return;
+    }
+    listItems.style.display="none";
+    filterRow.style.display="none";
+    results.style.display="";
+    const data = await getAll();
+    const term = q.toLowerCase();
+    let hits = [];
+    // Zoek in afspraken
+    Object.values(data.appointments||{}).forEach(a=>{
+      if(!a) return;
+      const txt = `${a.title||""} ${a.desc||""} ${a.location||""} ${a.date||""}`.toLowerCase();
+      if(txt.includes(term)) hits.push({...a, _type:"appointment"});
+    });
+    // Zoek in verjaardagen
+    Object.values(data.birthdays||{}).forEach(b=>{
+      if(!b) return;
+      const txt = `${b.name||b.title||""} ${b.note||""} ${b.date||""}`.toLowerCase();
+      if(txt.includes(term)) hits.push({...b, _type:"birthday"});
+    });
+    // Zoek in herinneringen
+    Object.values(data.memories||{}).forEach(m=>{
+      if(!m) return;
+      const txt = `${m.title||""} ${m.desc||""} ${m.date||""}`.toLowerCase();
+      if(txt.includes(term)) hits.push({...m, _type:"memory"});
+    });
+    // Sorteer op datum (nieuwste eerst)
+    hits.sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    if(!hits.length){
+      results.innerHTML=`<div style="text-align:center;padding:40px;color:var(--muted)">😕 Niets gevonden voor "<b>${q}</b>"</div>`;
+      return;
+    }
+    const typeLabel = {appointment:"📅 Afspraak", birthday:"🎂 Verjaardag", memory:"💭 Herinnering"};
+    const whoLabel = {rob:"👨 Rob", lizet:"👩 Lizet", samen:"💑 Samen"};
+    results.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;font-weight:600">${hits.length} resultaat${hits.length!==1?"en":""} voor "${q}"</div>`
+      + hits.map(h=>`
+      <div class="card" style="margin-bottom:8px;padding:12px 14px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:700">${h.title||h.name||"?"}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${typeLabel[h._type]||""} · ${whoLabel[h.who]||""}</div>
+            ${h.date?`<div style="font-size:12px;color:var(--primary);margin-top:3px;font-weight:600">📆 ${h.date}${h.time?" om "+h.time:""}</div>`:""}
+            ${(h.desc||h.location||h.note)?`<div style="font-size:12px;color:var(--muted);margin-top:2px">${h.desc||h.location||h.note||""}</div>`:""}
+          </div>
+        </div>
+      </div>`).join("");
+  }
+
+  // ── SCREENS ────────────────────────────────────────────────────
+  function setScreen(name){
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    // Speciale gevallen voor screen IDs
+    const screenId = name==="ai" ? "screenAI" : "screen"+name.charAt(0).toUpperCase()+name.slice(1);
+    document.getElementById(screenId)?.classList.add("active");
+    document.querySelector(`.tab[data-tab="${name}"]`)?.classList.add("active");
+    document.getElementById("chatBar").style.display = name==="ai"?"flex":"none";
+    // Welkomstbericht als chat leeg is
+    if(name==="ai"&&!document.getElementById("chatMessages").children.length)
+      addMsg("Hé 👋 Ik ben jullie agenda-assistent! Vraag me alles over jullie afspraken.","bot");
+  }
+
+  // ── HERO ───────────────────────────────────────────────────────
+  async function renderHero(){
+    const now=new Date();
+    document.getElementById("heroDayName").textContent=DN[now.getDay()];
+    document.getElementById("heroDateNum").textContent=String(now.getDate());
+    document.getElementById("heroMonth").textContent=`${MN[now.getMonth()]} ${now.getFullYear()}`;
+    const data=await getAll(); const today=isoDate(now);
+    let cnt=0;
+    Object.values(data.appointments||{}).forEach(a=>{if(a&&a.date===today)cnt++;});
+    Object.values(data.memories||{}).forEach(m=>{if(m&&m.date===today)cnt++;});
+    const bdays=Object.values(data.birthdays||{}).filter(b=>{
+      if(!b||!b.date) return false;
+      const p=b.date.split("-"); return p[1]===pad(now.getMonth()+1)&&p[2]===pad(now.getDate());
+    });
+    cnt+=bdays.length;
+    const badge=document.getElementById("heroBadge");
+    if(bdays.length) badge.textContent=`🎂 ${bdays[0].name||bdays[0].title} is jarig!`;
+    else if(!cnt) badge.textContent="📅 Geen afspraken vandaag";
+    else badge.textContent=`📅 ${cnt} activiteit${cnt>1?"en":""} vandaag`;
+  }
+
+  // ── CALENDAR ───────────────────────────────────────────────────
+  async function renderCal(){
+    const now=new Date();
+    if(S.viewY===null){S.viewY=now.getFullYear();S.viewM=now.getMonth();}
+    document.getElementById("calTitle").textContent=`${MN[S.viewM]} ${S.viewY}`;
+    const data=await getAll();
+    const dm={};
+    Object.values(data.appointments||{}).forEach(a=>{
+      if(!a||!a.date) return;
+      const [y,m]=a.date.split("-").map(Number);
+      if(y===S.viewY&&(m-1)===S.viewM){ if(!dm[a.date])dm[a.date]={}; if(a.source==="vvv") dm[a.date].vvv=true; else dm[a.date][(a.who||"samen").toLowerCase()]=true; }
+    });
+    Object.values(data.birthdays||{}).forEach(b=>{
+      if(!b||!b.date) return;
+      const p=b.date.split("-"); const k=`${S.viewY}-${p[1]}-${p[2]}`;
+      if(!dm[k])dm[k]={}; dm[k].bday=true;
+    });
+    Object.values(data.memories||{}).forEach(m=>{
+      if(!m||!m.date) return;
+      const [y,mo]=m.date.split("-").map(Number);
+      if(y===S.viewY&&(mo-1)===S.viewM){ if(!dm[m.date])dm[m.date]={}; dm[m.date].mem=true; }
+    });
+    const first=new Date(S.viewY,S.viewM,1);
+    let dow=first.getDay(); dow=dow===0?7:dow; const lead=dow-1;
+    const total=new Date(S.viewY,S.viewM+1,0).getDate();
+    const grid=document.getElementById("calDays"); grid.innerHTML="";
+    const today=isoDate(now);
+    for(let i=0;i<lead;i++){const d=document.createElement("div");d.className="day-cell muted";grid.appendChild(d);}
+    for(let day=1;day<=total;day++){
+      const ds=`${S.viewY}-${pad(S.viewM+1)}-${pad(day)}`;
+      const btn=document.createElement("button"); btn.className="day-cell";
+      if(ds===today) btn.classList.add("today");
+      if(S.selDate===ds) btn.classList.add("selected");
+      btn.dataset.date=ds;
+      const num=document.createElement("div"); num.className="day-num"; num.textContent=String(day);
+      btn.appendChild(num);
+      const dots=document.createElement("div"); dots.className="day-dots";
+      const ddd=dm[ds];
+      if(ddd){
+        if(ddd.rob){const s=document.createElement("span");s.className="dr";dots.appendChild(s);}
+        if(ddd.lizet){const s=document.createElement("span");s.className="dl";dots.appendChild(s);}
+        if(ddd.samen){const s=document.createElement("span");s.className="ds";dots.appendChild(s);}
+        if(ddd.bday){const s=document.createElement("span");s.className="db";dots.appendChild(s);}
+        if(ddd.mem){const s=document.createElement("span");s.className="dm";dots.appendChild(s);}
+        if(ddd.vvv){const s=document.createElement("span");s.className="dv";dots.appendChild(s);}
+      }
+      if(dots.children.length) btn.appendChild(dots);
+      btn.addEventListener("click",async()=>{ S.selDate=ds; await renderCal(); const items=await getDayItems(ds); openModal(ds,items); });
+      grid.appendChild(btn);
+    }
+    // sel box
+    const box=document.getElementById("selBox");
+    if(S.selDate){ box.style.display="flex"; const d=parseISO(S.selDate); document.getElementById("selBoxTitle").textContent=`${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`; }
+    else box.style.display="none";
+    renderHero();
+  }
+
+  // ── DAY ITEMS ──────────────────────────────────────────────────
+  async function getDayItems(ds){
+    const data=await getAll(); const items=[]; const p=ds.split("-");
+    Object.entries(data.appointments||{}).forEach(([k,a])=>{ if(a&&a.date===ds) items.push({id:k,type:"appointment",title:a.desc||a.title||"(zonder titel)",date:a.date,time:a.time||"",who:a.who||"samen",desc:a.location||"",src:a.source||""}); });
+    Object.entries(data.birthdays||{}).forEach(([k,b])=>{ if(!b||!b.date) return; const bp=b.date.split("-"); if(bp[1]===p[1]&&bp[2]===p[2]) items.push({id:k,type:"birthday",title:b.name||b.title||"(verjaardag)",date:ds,time:"",who:b.who||"samen",desc:b.note||""}); });
+    Object.entries(data.memories||{}).forEach(([k,m])=>{ if(m&&m.date===ds) items.push({id:k,type:"memory",title:m.title||m.desc||"(herinnering)",date:m.date,time:m.time||"",who:m.who||"samen",desc:m.desc||""}); });
+    items.sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99"));
+    return items;
+  }
+
+  // ── MODAL ──────────────────────────────────────────────────────
+  function openModal(ds,items){
+    const d=parseISO(ds);
+    document.getElementById("modalTitle").textContent=`${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}`;
+    document.getElementById("modalSub").textContent=DN[d.getDay()];
+    const cont=document.getElementById("modalItems"); cont.innerHTML="";
+    const empty=document.getElementById("modalEmpty");
+    if(!items.length){ empty.style.display="block"; }
+    else{
+      empty.style.display="none";
+      items.forEach(it=>{
+        const card=document.createElement("div"); card.className="item-card";
+        const isVvv=it.src==="vvv"; if(isVvv) card.classList.add("vvv-card");
+        const tc=isVvv?"vvv":it.type==="appointment"?"appt":it.type==="birthday"?"bday":"mem";
+        const tl=isVvv?"⚽ VVV-Venlo":it.type==="appointment"?"Afspraak":it.type==="birthday"?"🎂 Verjaardag":"📝 Herinnering";
+        const wc=it.who==="rob"?"cr":it.who==="lizet"?"cl":"cs";
+        const wl=it.who==="rob"?"👨 Rob":it.who==="lizet"?"👩 Lizet":"💑 Samen";
+        card.innerHTML=`<div class="date-ico ${tc}"><div class="mo">${MS[d.getMonth()].toUpperCase()}</div><div class="dy">${pad(d.getDate())}</div></div><div class="item-body"><div class="item-title">${esc(it.title)}</div><div class="chips"><span class="chip c${tc.charAt(0)}">${tl}</span>${it.time?`<span class="chip cg">🕐 ${it.time}</span>`:""}<span class="chip ${wc}">${wl}</span></div>${it.desc?`<div style="font-size:11px;color:var(--muted);margin-top:5px">${esc(it.desc)}</div>`:""}<div class="item-acts"><button class="btn btn-secondary btn-sm btn-edit" data-id="${it.id}" data-type="${it.type}">✏️ Bewerken</button><button class="btn btn-danger btn-sm btn-del" data-id="${it.id}" data-type="${it.type}">🗑 Verwijder</button></div></div>`;
+        cont.appendChild(card);
+      });
+    }
+    document.getElementById("dayModal").classList.add("open");
+  }
+  const closeModal=()=>document.getElementById("dayModal").classList.remove("open");
+
+  // ── LIST ───────────────────────────────────────────────────────
+  async function renderList(filter){
+    if(filter) S.filter=filter;
+    document.querySelectorAll(".filter-chip").forEach(c=>c.classList.toggle("active",c.dataset.f===S.filter));
+    const data=await getAll(); let items=[]; const now=new Date(); const today=isoDate(now); const ym=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+    Object.entries(data.appointments||{}).forEach(([k,a])=>{ if(!a) return; items.push({id:k,type:"appointment",title:a.desc||a.title||"(zonder titel)",date:a.date||"",time:a.time||"",who:a.who||"samen",desc:a.location||"",src:a.source||""}); });
+    Object.entries(data.birthdays||{}).forEach(([k,b])=>{ if(!b) return; items.push({id:k,type:"birthday",title:b.name||b.title||"(verjaardag)",date:b.date||"",time:"",who:b.who||"samen",desc:b.note||""}); });
+    Object.entries(data.memories||{}).forEach(([k,m])=>{ if(!m) return; items.push({id:k,type:"memory",title:m.title||m.desc||"(herinnering)",date:m.date||"",time:m.time||"",who:m.who||"samen",desc:m.desc||""}); });
+    if(S.filter==="upcoming") items=items.filter(i=>i.date>=today);
+    else if(S.filter==="today") items=items.filter(i=>i.date===today);
+    else if(S.filter==="month") items=items.filter(i=>i.date&&i.date.startsWith(ym));
+    else if(S.filter==="birthdays") items=items.filter(i=>i.type==="birthday");
+    items.sort((a,b)=>{ const da=a.date||"9999"; const db=b.date||"9999"; return da!==db?da.localeCompare(db):(a.time||"99:99").localeCompare(b.time||"99:99"); });
+    const cont=document.getElementById("listItems"); cont.innerHTML="";
+    if(!items.length){ cont.innerHTML=`<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">Geen items</div><div class="empty-sub">Voeg een afspraak toe via de + tab</div></div>`; }
+    else{
+      items.forEach(it=>{
+        const card=document.createElement("div"); card.className="item-card";
+        const isVvv=it.src==="vvv"; if(isVvv) card.classList.add("vvv-card");
+        const tc=isVvv?"vvv":it.type==="appointment"?"appt":it.type==="birthday"?"bday":"mem";
+        const tl=isVvv?"⚽ VVV-Venlo":it.type==="appointment"?"Afspraak":it.type==="birthday"?"🎂 Verjaardag":"📝 Herinnering";
+        const d=it.date?parseISO(it.date):null;
+        const wc=it.who==="rob"?"cr":it.who==="lizet"?"cl":"cs";
+        const wl=it.who==="rob"?"Rob":it.who==="lizet"?"Lizet":"Samen";
+        card.innerHTML=`<div class="date-ico ${tc}"><div class="mo">${d?MS[d.getMonth()].toUpperCase():"--"}</div><div class="dy">${d?pad(d.getDate()):"--"}</div></div><div class="item-body"><div class="item-title">${esc(it.title)}</div><div class="chips"><span class="chip c${tc.charAt(0)}">${tl}</span>${it.time?`<span class="chip cg">🕐 ${it.time}</span>`:""}<span class="chip ${wc}">${wl}</span></div><div class="item-acts"><button class="btn btn-secondary btn-sm btn-edit" data-id="${it.id}" data-type="${it.type}">✏️</button><button class="btn btn-danger btn-sm btn-del" data-id="${it.id}" data-type="${it.type}">🗑</button></div></div>`;
+        cont.appendChild(card);
+      });
+    }
+    let tc=0,mc=0,bc=0;
+    Object.values(data.appointments||{}).forEach(a=>{ if(a&&a.date===today)tc++; if(a&&a.date&&a.date.startsWith(ym))mc++; });
+    Object.values(data.memories||{}).forEach(m=>{ if(m&&m.date===today)tc++; });
+    bc=Object.keys(data.birthdays||{}).length;
+    document.getElementById("statToday").textContent=String(tc);
+    document.getElementById("statMonth").textContent=String(mc);
+    document.getElementById("statBdays").textContent=String(bc);
+  }
+
+  // ── FORM ───────────────────────────────────────────────────────
+  function setType(t){
+    S.type=t;
+    document.querySelectorAll("#typeSegment .seg-item").forEach(b=>b.classList.toggle("active",b.dataset.type===t));
+    const isBday=t==="birthday";
+    document.getElementById("timeField").style.display=isBday?"none":"block";
+    document.getElementById("reminderField").style.display=isBday?"none":"block";
+  }
+  function setWho(w){
+    S.who=w;
+    const map={rob:"wr",lizet:"wl",samen:"ws"};
+    ["rob","lizet","samen"].forEach(x=>{
+      const b=document.getElementById(`who${x.charAt(0).toUpperCase()+x.slice(1)}`);
+      b.className=`who-btn${w===x?" "+map[x]:""}`;
+    });
+  }
+  function clearForm(){
+    ["titleInput","dateInput","timeInput","descInput"].forEach(id=>document.getElementById(id).value="");
+    document.getElementById("reminderSelect").value="60";
+    S.editId=null; S.editType=null;
+    setType("appointment"); setWho("rob");
+    document.getElementById("formTitle").textContent="Toevoegen";
+    document.getElementById("formSub").textContent="Nieuw item toevoegen";
+  }
+
+  async function saveItem(){
+    const title=document.getElementById("titleInput").value.trim();
+    if(!title){ toast("Titel is verplicht"); return; }
+    const date=document.getElementById("dateInput").value;
+    const time=document.getElementById("timeInput").value;
+    const desc=document.getElementById("descInput").value.trim();
+    const reminder=document.getElementById("reminderSelect").value;
+    if(S.type==="appointment"&&!date){ toast("Datum is verplicht voor afspraken"); return; }
+    const data=await getAll();
+    const id=S.editId||nowId();
+    const rem=reminder===""?null:Number(reminder);
+    if(S.type==="appointment"){ const prev=(data.appointments&&data.appointments[id])||{}; const keep={}; ["source","matchId","matchUrl"].forEach(f=>{ if(prev[f]!==undefined) keep[f]=prev[f]; }); data.appointments[id]={id:Number(id)||id,date,time:time||"",desc:title,title,who:S.who,location:desc,reminder:rem,createdAt:prev.createdAt||new Date().toISOString(),...keep}; }
+    else if(S.type==="birthday") data.birthdays[id]={id:Number(id),date,name:title,title,who:S.who,note:desc,createdAt:new Date().toISOString()};
+    else data.memories[id]={id:Number(id),date,time:time||"",title,desc,who:S.who,reminder:date?rem:null,createdAt:new Date().toISOString()};
+    await setAll(data);
+    toast(S.editId?"Bijgewerkt ✓":"Opgeslagen ✓");
+    if(rem!==null&&S.type!=="birthday"&&localStorage.getItem("rb_pushOn")!=="1") setTimeout(()=>toast("Tip: zet pushmeldingen aan bij Instellingen"),2600);
+    clearForm(); await refreshAll(); setScreen("calendar");
+  }
+
+  async function deleteItem(type,id){
+    if(!confirm("Verwijderen?")) return;
+    const data=await getAll();
+    const cat=type==="appointment"?"appointments":type==="birthday"?"birthdays":"memories";
+    const gone=data[cat]&&data[cat][id];
+    if(gone) delete data[cat][id];
+    if(gone&&gone.source==="vvv"&&gone.matchId&&S.syncMode==="firebase"&&S.fbReady&&S.user){
+      try{ await fb.dM.set(fb.dM.ref(fb.db,`agenda/vvv/hidden/${gone.matchId}`),Date.now()); }catch(e){}
+    }
+    await setAll(data); toast("Verwijderd ✓"); closeModal(); await refreshAll();
+  }
+
+  async function loadEdit(type,id){
+    const data=await getAll();
+    const cat=type==="appointment"?"appointments":type==="birthday"?"birthdays":"memories";
+    const it=data[cat]&&data[cat][id]; if(!it){ toast("Niet gevonden"); return; }
+    S.editId=id; S.editType=type; setType(type);
+    document.getElementById("titleInput").value=type==="appointment"?(it.desc||it.title||""):type==="birthday"?(it.name||it.title||""):(it.title||it.desc||"");
+    document.getElementById("dateInput").value=it.date||"";
+    document.getElementById("timeInput").value=it.time||"";
+    document.getElementById("reminderSelect").value=(it.reminder===undefined||it.reminder===null)?"":String(it.reminder);
+    document.getElementById("descInput").value=type==="birthday"?(it.note||""):(it.desc||it.location||"");
+    setWho(it.who||"samen");
+    document.getElementById("formTitle").textContent="Bewerken";
+    document.getElementById("formSub").textContent="Pas het item aan";
+    closeModal(); setScreen("add");
+  }
+
+  // ── AUTH ───────────────────────────────────────────────────────
+  function renderAuth(){
+    const el=document.getElementById("authStatus");
+    const dot=document.getElementById("statusDot");
+    const txt=document.getElementById("statusText");
+    const lb=document.getElementById("loginBtn");
+    const lo=document.getElementById("logoutBtn");
+    if(S.user){ el.textContent=`Ingelogd als ${S.user.email}`; lb.disabled=true; lo.disabled=false; dot.classList.remove("off"); txt.textContent=S.syncMode==="firebase"?"Online":"Lokaal"; }
+    else{ el.textContent="Niet ingelogd"; lb.disabled=false; lo.disabled=true; dot.classList.add("off"); txt.textContent="Offline"; }
+  }
+
+  async function doLogin(){
+    if(!fb||!S.fbReady){ toast("Firebase niet klaar"); return; }
+    const email=prompt("Email adres"); if(!email) return;
+    const pw=prompt("Wachtwoord"); if(!pw) return;
+    try{
+      await fb.uM.setPersistence(fb.auth,fb.uM.browserLocalPersistence);
+      await fb.uM.signInWithEmailAndPassword(fb.auth,email,pw);
+      toast("Ingelogd ✓");
+    }catch(e){ try{ await fb.uM.createUserWithEmailAndPassword(fb.auth,email,pw); toast("Account aangemaakt ✓"); }catch(err){ toast("Login mislukt: "+err.code); } }
+  }
+
+  async function doLogout(){
+    if(!fb) return;
+    try{ await fb.uM.signOut(fb.auth); toast("Uitgelogd"); await refreshAll(); }catch(e){}
+  }
+
+  // ── PUSHMELDINGEN ──────────────────────────────────────────────
+  const pushTokenKey = t => t.replace(/[.#$\[\]\/]/g,"_");
+  const pushSupported = () => "serviceWorker" in navigator && "Notification" in window && "PushManager" in window;
+  let swReg=null, pushBusy=false;
+
+  async function registerSW(){
+    if(!("serviceWorker" in navigator)) return null;
+    try{ swReg=await navigator.serviceWorker.register("/Afspraken/sw.js",{scope:"/Afspraken/"}); }catch(e){ swReg=null; }
+    return swReg;
+  }
+
+  async function getMessagingMod(){
+    if(fb.msg) return fb.msg;
+    const mM=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js");
+    if(!(await mM.isSupported())) throw new Error("niet ondersteund in deze browser");
+    fb.msg={mM,messaging:mM.getMessaging(fb.app)};
+    return fb.msg;
+  }
+
+  async function enablePush(silent){
+    if(pushBusy) return; pushBusy=true;
+    try{
+      if(!pushSupported()) throw new Error("niet ondersteund op dit toestel");
+      if(!cloudOn()) throw new Error("log eerst in");
+      if(Notification.permission!=="granted"){
+        if(silent) return;
+        const p=await Notification.requestPermission();
+        if(p!=="granted") throw new Error("geen toestemming gegeven");
+      }
+      if(!swReg) await registerSW();
+      const reg=await navigator.serviceWorker.ready;
+      const {mM,messaging}=await getMessagingMod();
+      const token=await mM.getToken(messaging,{serviceWorkerRegistration:reg});
+      if(!token) throw new Error("geen token ontvangen");
+      const old=localStorage.getItem("rb_pushToken");
+      if(old&&old!==token){ try{ await fb.dM.remove(fb.dM.ref(fb.db,`${PUSH_TOKENS}/${pushTokenKey(old)}`)); }catch(e){} }
+      const email=(S.user.email||"").toLowerCase();
+      await fb.dM.set(fb.dM.ref(fb.db,`${PUSH_TOKENS}/${pushTokenKey(token)}`),{
+        token, email, who:EMAIL_WHO[email]||"samen",
+        device:navigator.userAgent.slice(0,120), updatedAt:new Date().toISOString()
+      });
+      localStorage.setItem("rb_pushToken",token);
+      localStorage.setItem("rb_pushOn","1");
+      if(!silent) toast("Meldingen aan ✓");
+    }catch(e){
+      if(!silent) toast("Meldingen: "+(e.code||e.message));
+    }finally{ pushBusy=false; renderPush(); }
+  }
+
+  async function disablePush(){
+    if(pushBusy) return; pushBusy=true;
+    try{
+      const token=localStorage.getItem("rb_pushToken");
+      if(token&&cloudOn()){ try{ await fb.dM.remove(fb.dM.ref(fb.db,`${PUSH_TOKENS}/${pushTokenKey(token)}`)); }catch(e){} }
+      try{ const {mM,messaging}=await getMessagingMod(); await mM.deleteToken(messaging); }catch(e){}
+      localStorage.removeItem("rb_pushToken"); localStorage.removeItem("rb_pushOn");
+      toast("Meldingen uit");
+    }finally{ pushBusy=false; renderPush(); }
+  }
+
+  async function testPush(){
+    const token=localStorage.getItem("rb_pushToken");
+    if(!token){ toast("Zet eerst meldingen aan"); return; }
+    try{
+      const r=await fetch(PUSH_WORKER+"/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
+      const j=await r.json().catch(()=>({}));
+      toast(j.ok?"Testmelding verstuurd ✓":"Test mislukt: "+(j.error||r.status));
+    }catch(e){ toast("Push-server niet bereikbaar"); }
+  }
+
+  function renderPush(){
+    const st=document.getElementById("pushStatus"), btn=document.getElementById("pushToggleBtn"), tb=document.getElementById("pushTestBtn");
+    if(!st) return;
+    const on=localStorage.getItem("rb_pushOn")==="1"&&pushSupported()&&Notification.permission==="granted";
+    if(!pushSupported()){ st.textContent="Niet ondersteund op dit toestel"; btn.disabled=true; tb.disabled=true; return; }
+    if(Notification.permission==="denied"){ st.textContent="Geblokkeerd — sta meldingen toe in Chrome (site-instellingen)"; btn.disabled=true; tb.disabled=true; return; }
+    btn.disabled=pushBusy;
+    btn.textContent=on?"Uitzetten":"Aanzetten";
+    btn.className=on?"btn btn-secondary btn-sm":"btn btn-primary btn-sm";
+    tb.disabled=!on;
+    st.textContent=on?"Aan op dit toestel ✅":(S.user?"Uit op dit toestel":"Log eerst in");
+  }
+
+  // ── HOMESCREEN-WIDGET (Android-app) ───────────────────────────
+  const WIDGET_KEYS = "agenda/widget/keys";
+  const WIDGET_APK  = "https://roblizet.github.io/Afspraken/widget/onze-agenda-widget.apk?v=2";
+  function renderWidget(){
+    const st=document.getElementById("widgetStatus"); if(!st) return;
+    st.textContent=localStorage.getItem("rb_widgetKey")?"Gekoppeld op dit toestel ✅ (opnieuw kan altijd)":"Koppelt de widget aan jullie agenda";
+  }
+  async function linkWidget(){
+    if(!cloudOn()){ toast("Log eerst in"); return; }
+    const btn=document.getElementById("widgetLinkBtn"); btn.disabled=true;
+    try{
+      const rnd=crypto.getRandomValues(new Uint8Array(24));
+      const key=btoa(String.fromCharCode(...rnd)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      const email=S.user.email||"";
+      await fb.dM.set(fb.dM.ref(fb.db,`${WIDGET_KEYS}/${key}`),{who:EMAIL_WHO[email]||"samen",email,created:new Date().toISOString(),ua:navigator.userAgent.slice(0,120)});
+      const old=localStorage.getItem("rb_widgetKey");
+      if(old&&old!==key){ try{ await fb.dM.remove(fb.dM.ref(fb.db,`${WIDGET_KEYS}/${old}`)); }catch(e){} }
+      localStorage.setItem("rb_widgetKey",key);
+      try{ await navigator.clipboard.writeText(key); }catch(e){}
+      renderWidget();
+      toast("Widget-app openen…");
+      location.href=`intent://koppel?k=${key}#Intent;scheme=onzeagenda;package=nl.roblizet.onzeagenda;S.browser_fallback_url=${encodeURIComponent(WIDGET_APK)};end`;
+    }catch(e){ toast("Koppelen mislukt"); }
+    finally{ btn.disabled=false; }
+  }
+
+  // ── AI CHAT ────────────────────────────────────────────────────
+  function addMsg(text,role){
+    const cont=document.getElementById("chatMessages");
+    const msg=document.createElement("div");
+    msg.className=`chat-msg ${role==="user"?"user":"bot"}`;
+    msg.textContent=text;
+    cont.appendChild(msg); cont.scrollTop=cont.scrollHeight; return msg;
+  }
+
+  function addTyping(){
+    const cont=document.getElementById("chatMessages");
+    const msg=document.createElement("div");
+    msg.className="chat-msg bot"; msg.id="typing";
+    msg.innerHTML=`<div class="typing-dots"><span></span><span></span><span></span></div>`;
+    cont.appendChild(msg); cont.scrollTop=cont.scrollHeight; return msg;
+  }
+
+  async function sendChat(){
+    const inp=document.getElementById("chatInput");
+    const text=inp.value.trim(); if(!text) return;
+    inp.value=""; inp.style.height="auto";
+    addMsg(text,"user"); S.chat.push({role:"user",content:text});
+    const typing=addTyping();
+    try{
+      const data=await getAll();
+      const appts=Object.values(data.appointments||{}).filter(Boolean).slice(-15).map(a=>({datum:a.date,tijd:a.time,titel:a.desc||a.title,wie:a.who}));
+      const bdays=Object.values(data.birthdays||{}).filter(Boolean).slice(-15).map(b=>({datum:b.date,naam:b.name||b.title,wie:b.who}));
+      const mems=Object.values(data.memories||{}).filter(Boolean).slice(-10).map(m=>({datum:m.date,titel:m.title,wie:m.who}));
+      const ctx=`Vandaag: ${isoDate(new Date())}\nAfspraken: ${JSON.stringify(appts)}\nVerjaardagen: ${JSON.stringify(bdays)}\nHerinneringen: ${JSON.stringify(mems)}`;
+      const resp=await fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","x-api-key":AI_KEY,"anthropic-version":"2023-06-01","anthropic-dangerous-client-side-keys-allowed":"true"},
+        body:JSON.stringify({model:"claude-haiku-4-5-20251001",max_tokens:600,system:`Je bent een vriendelijke agenda-assistent voor Rob en Lizet. Antwoord altijd in het Nederlands. Wees bondig en behulpzaam.\n\nAgenda data:\n${ctx}`,messages:S.chat.slice(-8)})
+      });
+      const result=await resp.json();
+      const reply=result.content?.[0]?.text||"Sorry, probeer het opnieuw.";
+      typing.remove(); addMsg(reply,"bot"); S.chat.push({role:"assistant",content:reply});
+    }catch(e){ typing.remove(); addMsg("Oeps, er ging iets mis. Probeer het opnieuw.","bot"); }
+  }
+
+  // ── MIGRATE ────────────────────────────────────────────────────
+  async function migrateOldData(){
+    if(!fb||!S.user){ toast("Log eerst in"); return; }
+    try{
+      const merged={appointments:{},birthdays:{},memories:{}};
+      for(const key of ["zweetzakken_gmail_com","lizetdewerdt_live_nl"]){
+        const snap=await fb.dM.get(fb.dM.ref(fb.db,`users/${key}/data`));
+        if(snap.exists()){ const v=snap.val()||{}; Object.assign(merged.appointments,v.appointments||{}); Object.assign(merged.birthdays,v.birthdays||{}); Object.assign(merged.memories,v.memories||{}); }
+      }
+      await setAll(merged); toast("Migratie klaar ✓"); await refreshAll();
+    }catch(e){ toast("Migratie fout: "+e.message); }
+  }
+
+  async function exportData(){
+    const data=await getAll();
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="agenda_roblizet.json";
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); toast("Export klaar ✓");
+  }
+  function importData(){
+    const inp=document.createElement("input"); inp.type="file"; inp.accept=".json";
+    inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; try{ const j=JSON.parse(await f.text()); await writeBackup(stampKey("voor-import"),await getAll()); await setAll({appointments:j.appointments||{},birthdays:j.birthdays||{},memories:j.memories||{}}); toast("Import klaar ✓"); await refreshAll(); }catch(e){ toast("Import fout"); } };
+    inp.click();
+  }
+
+  // ── REFRESH ────────────────────────────────────────────────────
+  async function refreshAll(){ renderAuth(); document.getElementById("syncSelect").value=S.syncMode; await renderCal(); await renderList(S.filter); autoBackup(); }
+
+  // ── EVENTS ────────────────────────────────────────────────────
+  document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>{
+    const tab=t.dataset.tab; setScreen(tab);
+    if(tab==="list") renderList(S.filter);
+    if(tab==="settings") renderBackups();
+  }));
+  document.getElementById("restoreBtn").addEventListener("click",restoreBackup);
+  document.getElementById("pushToggleBtn").addEventListener("click",()=>{ localStorage.getItem("rb_pushOn")==="1"&&Notification.permission==="granted"?disablePush():enablePush(false); });
+  document.getElementById("pushTestBtn").addEventListener("click",testPush);
+  document.getElementById("widgetLinkBtn").addEventListener("click",linkWidget);
+
+  document.getElementById("prevMonth").addEventListener("click",async()=>{ S.viewM--; if(S.viewM<0){S.viewM=11;S.viewY--;} await renderCal(); });
+  document.getElementById("nextMonth").addEventListener("click",async()=>{ S.viewM++; if(S.viewM>11){S.viewM=0;S.viewY++;} await renderCal(); });
+  document.getElementById("goToday").addEventListener("click",async()=>{ const n=new Date(); S.viewY=n.getFullYear(); S.viewM=n.getMonth(); S.selDate=isoDate(n); await renderCal(); openModal(S.selDate,await getDayItems(S.selDate)); });
+  document.querySelectorAll("#typeSegment .seg-item").forEach(b=>b.addEventListener("click",()=>setType(b.dataset.type)));
+  ["rob","lizet","samen"].forEach(w=>document.getElementById(`who${w.charAt(0).toUpperCase()+w.slice(1)}`).addEventListener("click",()=>setWho(w)));
+  document.getElementById("saveBtn").addEventListener("click",saveItem);
+  document.getElementById("clearBtn").addEventListener("click",()=>{ clearForm(); toast("Formulier gewist"); });
+  document.getElementById("modalCloseBtn").addEventListener("click",closeModal);
+  document.getElementById("modalAddBtn").addEventListener("click",()=>{ closeModal(); setScreen("add"); if(S.selDate) document.getElementById("dateInput").value=S.selDate; });
+  document.getElementById("dayModal").addEventListener("click",e=>{ if(e.target===e.currentTarget) closeModal(); });
+  document.addEventListener("click",async e=>{
+    const del=e.target.closest(".btn-del"); if(del){ await deleteItem(del.dataset.type,del.dataset.id); await renderList(S.filter); return; }
+    const edit=e.target.closest(".btn-edit"); if(edit){ await loadEdit(edit.dataset.type,edit.dataset.id); return; }
+  });
+  document.querySelectorAll(".filter-chip").forEach(c=>c.addEventListener("click",()=>{
+    document.getElementById("searchInput").value="";
+    document.getElementById("searchResults").style.display="none";
+    document.getElementById("listItems").style.display="";
+    document.getElementById("filterRow").style.display="";
+    renderList(c.dataset.f);
+  }));
+  document.getElementById("searchInput").addEventListener("input", e=>doSearch(e.target.value));
+  document.getElementById("loginBtn").addEventListener("click",doLogin);
+  document.getElementById("logoutBtn").addEventListener("click",doLogout);
+  document.getElementById("syncSelect").addEventListener("change",async()=>{ S.syncMode=document.getElementById("syncSelect").value; localStorage.setItem("rb_syncMode",S.syncMode); if(S.syncMode==="firebase")await initFirebase(); await refreshAll(); });
+  document.getElementById("exportBtn").addEventListener("click",exportData);
+  document.getElementById("importBtn").addEventListener("click",importData);
+  document.getElementById("migrateBtn").addEventListener("click",migrateOldData);
+  document.getElementById("copyRulesBtn").addEventListener("click",()=>{ navigator.clipboard.writeText(FB_RULES).then(()=>toast("Regels gekopieerd ✓")).catch(()=>toast("Kopieer handmatig")); });
+  document.getElementById("saveAiKeyBtn").addEventListener("click",()=>{
+    const k=document.getElementById("aiKeyInput").value.trim();
+    if(k.startsWith("sk-ant")){
+      localStorage.setItem("ai_key",k);
+      document.getElementById("aiKeyStatus").textContent="✅ Opgeslagen";
+      document.getElementById("aiKeyStatus").style.color="var(--green)";
+      document.getElementById("aiKeyInput").value="";
+      toast("Anthropic Key opgeslagen ✓");
+    } else { toast("Ongeldige key — moet beginnen met sk-ant"); }
+  });
+
+  document.getElementById("chatSendBtn").addEventListener("click",sendChat);
+  document.getElementById("chatInput").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); sendChat(); } });
+  document.getElementById("chatInput").addEventListener("input",function(){ this.style.height="auto"; this.style.height=this.scrollHeight+"px"; });
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeModal(); });
+
+  // Versie tonen
+  document.getElementById("appVersion").textContent="v"+APP_VERSION;
+  document.getElementById("topbarVersion").textContent=APP_VERSION;
+  // Firebase rules display
+  document.getElementById("fbRulesBlock").textContent=FB_RULES;
+  // AI key status tonen
+  const storedKey=localStorage.getItem("ai_key");
+  if(storedKey){
+    document.getElementById("aiKeyStatus").textContent="✅ API Key actief ("+storedKey.slice(0,16)+"...)";
+    document.getElementById("aiKeyStatus").style.color="var(--green)";
+  }
+  // Hide chatbar initially
+  document.getElementById("chatBar").style.display="none";
+
+  // ── INIT ───────────────────────────────────────────────────────
+  (async()=>{
+    // Service worker: nodig voor pushmeldingen (geen automatisch herladen)
+    registerSW();
+    renderPush();
+    renderWidget();
+    if(S.syncMode==="firebase") await initFirebase();
+    await refreshAll();
+  })();
+</script>
+</body>
+</html>
