@@ -122,7 +122,7 @@ export function widgetItems(shared, now, days = 30, max = 40) {
       if (!it || !validDate(it.date) || !inRange.has(it.date)) continue;
       const title = str(it.title) || str(it.desc) || (type === "memory" ? "Herinnering" : "Afspraak");
       const sub = type === "appointment" ? str(it.location) : (str(it.title) && str(it.desc) !== str(it.title) ? str(it.desc) : "");
-      items.push({ type, date: it.date, time: validTime(it.time) ? it.time : "", title, sub, who: str(it.who).toLowerCase() || "samen" });
+      items.push({ type, date: it.date, time: validTime(it.time) ? it.time : "", title, sub, who: str(it.who).toLowerCase() || "samen", src: str(it.source) });
     }
   }
   for (const b of Object.values((shared && shared.birthdays) || {})) {
